@@ -5,8 +5,8 @@
 // install, since the kit isn't published. Copying it in makes the import relative, so swc emits it
 // into dist like any other module and nothing new appears in a consumer's dependency tree.
 //
-// Why committed and not gitignored: the packages' `exports` point `import` at ./src, so the
-// sandboxes and typecheck load source — src/_kit has to exist the moment the repo is cloned, before
+// Why committed and not gitignored: the sandboxes and tests load package source through the
+// `@pro-laico/source` export condition (see sourceAliases.mjs) — src/_kit has to exist the moment the repo is cloned, before
 // any build runs. pnpm also disables pre/post scripts by default, so a `prebuild` hook would
 // silently never fire. Committing the copies means a clone just works; `--check` in CI is what stops
 // them drifting from the source.

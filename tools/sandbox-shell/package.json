@@ -30,11 +30,11 @@
   },
   "devDependencies": {
     "@pro-laico/payload-seed": "workspace:*",
-    "next": "^16.2.10",
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "next": "16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
     "typescript": "^6.0.3"
   }
 }

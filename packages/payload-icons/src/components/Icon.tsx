@@ -18,6 +18,7 @@ const FALLBACK_WARNING_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="1
  * preview support paid by every published page. A preview route passes it explicitly:
  * `<Icon name="cart" draft={(await draftMode()).isEnabled} />`. */
 export const createIcon = (payload: Payload | Promise<Payload>): ((props: IconProps) => Promise<React.ReactElement>) => {
+  // biome-ignore lint/correctness/noComponentHookFactories: the factory is called once at module scope of the consuming app, so the returned async server component's identity is stable.
   return async function Icon({ name, fallback, draft = false, ...svgProps }: IconProps): Promise<React.ReactElement> {
     const svg = await getIconSvg(payload, name, draft)
     if (!svg) {

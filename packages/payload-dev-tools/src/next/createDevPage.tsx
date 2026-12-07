@@ -1,6 +1,6 @@
-import { cookies } from 'next/headers'
+import { cookies } from 'next/headers.js'
 import type { ReactNode } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound } from 'next/navigation.js'
 
 import { SeedCard } from './client'
 import { parseStage } from '../harness'
@@ -14,6 +14,7 @@ import type { CreateDevPageOptions, DevPageProps, DevSnapshot, Test } from '../t
 export function createDevPage(options: CreateDevPageOptions) {
   const { tests = [], enabled } = options
 
+  // biome-ignore lint/correctness/noComponentHookFactories: the factory is called once at module scope of the consumer's page file, so the returned async server component's identity is stable.
   return async function DevPage({ params, searchParams }: DevPageProps) {
     // The snapshot is a live database read through the Local API, and Next can't see those — it
     // instruments `fetch`, `cookies()`, and friends, not a database driver. A prerender would

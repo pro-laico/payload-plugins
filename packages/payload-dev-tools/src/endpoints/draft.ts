@@ -15,7 +15,7 @@ export function createDraftEndpoint({ access }: { access?: ResolvedDevToolsOptio
 
       let draft: { isEnabled: boolean; enable: () => void; disable: () => void }
       try {
-        const { draftMode } = await import('next/headers')
+        const { draftMode } = await import('next/headers.js')
         draft = await draftMode()
       } catch {
         return Response.json({ error: 'Draft mode needs a Next.js request context.' }, { status: 503 })

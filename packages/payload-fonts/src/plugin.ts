@@ -1,7 +1,7 @@
 import type { Config, Plugin } from 'payload'
 
 import { resolveOptions } from './options'
-import { probeSubsetter } from './lib/optimizeFont'
+import { probeSubsetter, SUBSETTER_SETUP_HINT } from './lib/optimizeFont'
 import { resolveFontFamilies } from './lib/families'
 import { createFontSetGlobal, FONT_SET_SLUG } from './globals/fontSet'
 import type { FontsPluginOptions, PayloadFontsMarker } from './types'
@@ -97,7 +97,7 @@ export const fontsPlugin =
           void probeSubsetter().then((err) => {
             if (err) {
               payload.logger.error(
-                `[payload-fonts] The font subsetter failed to load — uploaded fonts will NOT be subsetted or served. In Next.js add \`serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit']\` to your next.config. (${err instanceof Error ? err.message : err})`,
+                `[payload-fonts] The font subsetter failed to load — uploaded fonts will NOT be subsetted or served. ${SUBSETTER_SETUP_HINT} (${err instanceof Error ? err.message : err})`,
               )
             }
           })

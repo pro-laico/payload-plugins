@@ -1,4 +1,4 @@
-import { after } from 'next/server'
+import { after } from 'next/server.js'
 import type { Endpoint, PayloadRequest } from 'payload'
 
 import { routeId } from '../routeId'

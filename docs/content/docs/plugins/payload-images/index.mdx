@@ -123,6 +123,12 @@ return img && <ResponsiveImage {...img} sizes="(max-width: 768px) 100vw, 50vw" /
 
 That's a focal-cropped, responsive, placeholder-backed `<img>`. [Rendering images](/docs/plugins/payload-images/rendering)
 covers everything it just did.
+
+<Callout type="info">
+  On Next 16 with **Cache Components** (`cacheComponents: true`), a page that reads Payload outside
+  a cache boundary fails `next build`. Put the read inside a `'use cache'` function, as with any
+  Payload Local API read. See [Rendering → Cache Components](/docs/plugins/payload-images/rendering#cache-components).
+</Callout>
 </Step>
 
 </Steps>

@@ -22,8 +22,8 @@ Uploading a typeface only adds it to the library — it isn't selected yet.
 Open the `fontSet` global, pick a **Font** for the family you want, and save. See [The `fontSet` global](/docs/plugins/payload-fonts/collections#the-fontset-global).
 
 **Fonts save but never shrink; a typeface's Served Files count stays 0.**
-Without `serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit']` in next.config, Next bundles the subsetter, the wasm breaks, and optimization silently skips.
-Add the three packages to `serverExternalPackages` (a Quickstart step). You'll hear about it: a dev-boot probe runs a real subset and logs a loud `[payload-fonts]` error with the fix when the wasm can't load. In production the same error logs on the first font save. A typeface whose **Served Files** count stays 0 in the admin is the same signal.
+Either the app doesn't install the subsetter, or Next bundled it. `subset-font` and `fontkit` are peer dependencies, so the app must install them (`pnpm add subset-font fontkit`); with pnpm, a missing peer shows up as `Cannot find package 'subset-font'`. And without `serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit']` in next.config, Next bundles the subsetter, the wasm breaks, and optimization skips.
+Install the peers and add the three packages to `serverExternalPackages` (both are Quickstart steps). You'll hear about it: a dev-boot probe runs a real subset and logs a loud `[payload-fonts]` error with the fix when the wasm can't load. In production the same error logs on the first font save. A typeface whose **Served Files** count stays 0 in the admin is the same signal.
 
 **A save (or seed) warns `could not read original … that weight will NOT be served`.**
 The subsetter couldn't fetch the original's bytes back from storage. On CDN-backed storage

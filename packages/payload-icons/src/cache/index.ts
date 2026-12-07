@@ -1,4 +1,4 @@
-import { cacheLife, cacheTag } from 'next/cache'
+import { cacheLife, cacheTag } from 'next/cache.js'
 import type { Payload, Where } from 'payload'
 
 import type { IconSetMap } from '../types'

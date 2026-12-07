@@ -21,34 +21,22 @@
   "sideEffects": false,
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./cache": {
-        "types": "./dist/cache/index.d.ts",
-        "import": "./dist/cache/index.js",
-        "default": "./dist/cache/index.js"
-      }
-    }
+    "access": "public"
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./cache": {
       "types": "./dist/cache/index.d.ts",
-      "import": "./src/cache/index.ts",
-      "default": "./src/cache/index.ts"
+      "@pro-laico/source": "./src/cache/index.ts",
+      "import": "./dist/cache/index.js",
+      "default": "./dist/cache/index.js"
     }
   },
   "files": [
@@ -73,10 +61,10 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
-    "next": "^16.2.10",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
+    "@types/node": "^26.6.11",
+    "next": "16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

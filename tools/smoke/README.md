@@ -14,16 +14,16 @@ pnpm smoke     # from the repo root
 
 ## Why this exists
 
-In the workspace, every package's `exports` points at `./src/*.ts` and the sandboxes, tests, and
-failure-lab all load **source**. On publish, `publishConfig` swaps `exports` to `./dist/*.js` and
-`files: ["dist"]` ships only the build. Those are different packages. Nothing else in this repo ever
+Every package's `exports` resolve to `./dist/*.js`, but in the workspace the sandboxes, tests, and
+failure-lab turn on the `@pro-laico/source` condition and load **source** (see MONOREPO.md →
+Workspace source). `files: ["dist"]` ships only the build. Those are different packages. Nothing else in this repo ever
 loads the second one, and pnpm's workspace links realpath outside `node_modules`, so the sandboxes
 can't catch a `node_modules`-only resolution failure even in principle.
 
 That gap has already cost us: `dist` imported `@payload-config`, an alias that only exists in the
 consumer's tsconfig — which bundlers do not apply to `node_modules`. Every test was green.
 
-`pnpm pack` applies `publishConfig` and runs each package's `prepack` → `pnpm build`, so the
+`pnpm pack` runs each package's `prepack` → `pnpm build`, so the
 tarballs are what `pnpm publish` would upload, freshly built. A stale `dist` cannot pass.
 
 ## What it checks
@@ -32,7 +32,8 @@ tarballs are what `pnpm publish` would upload, freshly built. A stale `dist` can
 2. **`npm install` of the tarballs succeeds** in a plain, non-workspace app (npm, so nothing can
    quietly link back to the monorepo), whose tsconfig has **no `@payload-config` path**.
 3. **Every `exports` target exists** in the installed package — catches a `files` gap, an entry
-   pointing at something the build never emitted, and a `publishConfig` swap that didn't happen.
+   pointing at something the build never emitted, and a consumer-facing condition that still points
+   at `src/` (the workspace-only `@pro-laico/source` condition is skipped).
 4. **No `@payload-config` in the shipped code** — the same rule `tools/failure-lab`'s doctrine test
    enforces on `src/`, applied to the artifact.
 5. **The server entrypoints import for real**, under `--conditions=react-server` (how Next resolves

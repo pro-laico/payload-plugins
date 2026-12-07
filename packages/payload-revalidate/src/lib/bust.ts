@@ -21,7 +21,7 @@ const withoutSingleArgNag = <T>(fn: () => T): T => {
 export const safeRevalidate = async (tag: string, opts: { quietOutsideRequest?: boolean } = {}): Promise<void> => {
   let mod: unknown
   try {
-    mod = await import('next/cache')
+    mod = await import('next/cache.js')
   } catch {
     return
   }

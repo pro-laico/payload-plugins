@@ -74,15 +74,39 @@ Each `packages/payload-<name>` is an independently published package:
 - A `(opts) => (config) => config` plugin factory as both the default export and a
   named export, with the raw collections / hooks / fields / components also exported
   as named imports for advanced consumers.
-- `package.json` with a `publishConfig` `src → dist` swap (dev consumes `src`
-  directly via the workspace; the published tarball points `main`/`types`/`exports`
-  at `dist`), a `prepack` build (`swc` for JS + `tsc --emitDeclarationOnly` for
+- `package.json` whose `main`/`types`/`exports` point at `dist`, with one extra
+  `@pro-laico/source` condition per export that points at `src` (see
+  [Workspace source](#workspace-source) below), a `prepack` build (`swc` for JS + `tsc --emitDeclarationOnly` for
   types, `copyfiles` for non-TS assets), and `payload` / `next` / `react` as
   `peerDependencies`.
 - `tsconfig.json` that `extends` the root `tsconfig.base.json`.
 
 Examples consume their plugin with `workspace:*` so package changes are picked up
 immediately in dev.
+
+### Workspace source
+
+The packages publish what an outside app actually installs: `exports` resolve to compiled
+`dist`, so the Payload CLI (tsx), plain Node ESM, Vitest and Next all load them without
+transpiling anything in `node_modules`. Inside this repo, the examples and tools load `src`
+instead, so a change to a plugin shows up with no build step. That goes through a custom
+export condition, `@pro-laico/source`, which only the workspace turns on:
+
+| Runner | How it opts in |
+| --- | --- |
+| Payload CLI | The `payload` script adds `--conditions=@pro-laico/source` to `NODE_OPTIONS`. |
+| Next (Turbopack and webpack) | `withPayload(withWorkspaceSource(nextConfig))` in `next.config.mjs`. Turbopack has no custom resolve conditions, so the helper writes `resolveAlias` entries instead. |
+| Vitest | `resolve.alias: [...sourceAliases(), …]` in the Vitest config. |
+
+`withWorkspaceSource` and `sourceAliases` live in `tools/plugin-kit/sourceAliases.mjs` and
+read every package's `exports`, so a new subpath export needs no extra wiring. An app outside
+the repo (or a `file:` / tarball install) never sets the condition and gets `dist`, which is
+what npm users get. Run `pnpm build` before testing a plugin from an outside app.
+
+Because `dist` is real ESM run by Node, imports of `next/*` in plugin source carry the `.js`
+extension (`next/cache.js`, `next/server.js`): `next` ships no `exports` map, so Node can't
+resolve the bare subpath. `next/font/local` is the exception, since only Next's compiler
+ever sees it.
 
 ### Querying from inside a hook
 

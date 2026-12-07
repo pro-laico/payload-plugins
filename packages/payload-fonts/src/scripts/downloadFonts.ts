@@ -147,7 +147,7 @@ export default fonts
         else if (d.optimizedFiles === 0)
           console.log(
             colors.orange(
-              `  ${family}: ${name} selected but has 0 optimized files — did the subsetter run on the server? (Next.js: serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit'])`,
+              `  ${family}: ${name} selected but has 0 optimized files — did the subsetter run on the server? (install subset-font + fontkit in the app; Next.js: serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit'])`,
             ),
           )
         else if (d.readFailures > 0)

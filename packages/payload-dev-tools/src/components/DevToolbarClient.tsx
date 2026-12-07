@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import Link from 'next/link.js'
+import { usePathname, useRouter } from 'next/navigation.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { isRecord } from '../_kit'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation.js'
 
 import { isRecord } from '../_kit'
 import type { SeedError, SeedSnapshot, SpecimenStyle } from '../types'

@@ -1,4 +1,4 @@
-import { after } from 'next/server'
+import { after } from 'next/server.js'
 
 import { asSlug, isRecord } from '../../_kit'
 import { readBytes } from './source'

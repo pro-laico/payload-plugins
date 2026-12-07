@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { sourceAliases } from '../../tools/plugin-kit/sourceAliases.mjs'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 
@@ -13,10 +14,12 @@ export default defineConfig({
     fileParallelism: false,
   },
   resolve: {
-    alias: {
-      '@payload-config': resolve(dir, 'src/payload.config.ts'),
-      '@': resolve(dir, 'src'),
-      'server-only': resolve(dir, 'tests/stubs/server-only.ts'),
-    },
+    // Plugins load from packages/*/src (see MONOREPO.md → Workspace source).
+    alias: [
+      ...sourceAliases(),
+      { find: '@payload-config', replacement: resolve(dir, 'src/payload.config.ts') },
+      { find: '@', replacement: resolve(dir, 'src') },
+      { find: 'server-only', replacement: resolve(dir, 'tests/stubs/server-only.ts') },
+    ],
   },
 })

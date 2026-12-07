@@ -10,5 +10,9 @@
   },
   "peerDependencies": {
     "payload": "^3.0.0"
+  },
+  "devDependencies": {
+    "payload": "^3.94.2",
+    "typescript": "^6.0.3"
   }
 }

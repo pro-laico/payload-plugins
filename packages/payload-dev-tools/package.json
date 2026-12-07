@@ -19,28 +19,9 @@
   "sideEffects": false,
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./toolbar": {
-        "types": "./dist/toolbar.d.ts",
-        "import": "./dist/toolbar.js",
-        "default": "./dist/toolbar.js"
-      },
-      "./next": {
-        "types": "./dist/next.d.ts",
-        "import": "./dist/next.js",
-        "default": "./dist/next.js"
-      }
-    }
+    "access": "public"
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
     "payload-dev-env": "./dist/scripts/cli.js"
@@ -48,18 +29,21 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./toolbar": {
       "types": "./dist/toolbar.d.ts",
-      "import": "./src/toolbar.ts",
-      "default": "./src/toolbar.ts"
+      "@pro-laico/source": "./src/toolbar.ts",
+      "import": "./dist/toolbar.js",
+      "default": "./dist/toolbar.js"
     },
     "./next": {
       "types": "./dist/next.d.ts",
-      "import": "./src/next.ts",
-      "default": "./src/next.ts"
+      "@pro-laico/source": "./src/next.ts",
+      "import": "./dist/next.js",
+      "default": "./dist/next.js"
     }
   },
   "files": [
@@ -86,11 +70,11 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "next": "^16.2.10",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "next": "16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },
@@ -98,7 +82,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@dagrejs/dagre": "3.0.0",
+    "@dagrejs/dagre": "3.1.4",
     "@xyflow/react": "12.11.1",
     "dotenv": "^17.4.2"
   }

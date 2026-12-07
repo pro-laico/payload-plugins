@@ -8,8 +8,11 @@ description: "Choose your site's typefaces in the CMS and self-host them at next
 You get Next.js local-font performance — preloaded, size-adjusted, no third-party CDN — while picking your sans / serif / mono / display from the admin. Every uploaded file is subsetted to a lean, web-ready WOFF2 on save, with no manual fontkit tooling.
 
 ```bash
-pnpm add @pro-laico/payload-fonts
+pnpm add @pro-laico/payload-fonts subset-font fontkit
 ```
+
+`subset-font` and `fontkit` do the subsetting. They're peer dependencies because Next resolves
+`serverExternalPackages` from your app's own `node_modules`, so your app has to install them.
 
 ## What's included
 
@@ -28,6 +31,7 @@ Self-hosting fonts through `next/font` needs a few one-time wiring steps. Each m
 | Requirement | Why |
 | --- | --- |
 | **Next.js App Router**, 15+ | For *serving*. The package itself imports nothing from `next` — the download CLI **writes** a module that does (`import localFont from 'next/font/local'`), which your root layout imports. Uploading, subsetting, and exporting `.woff2` work in any Payload app; without Next, take the exported files and write your own `@font-face`. |
+| **The subsetter peers** | `subset-font` and `fontkit` installed in your app (the install line above). Without them optimization skips and a `[payload-fonts]` error says how to fix it. |
 | **A `next.config` change** | The subsetter (`subset-font` / `harfbuzzjs` / `fontkit`) must be externalized, or the wasm breaks and optimization silently skips (Step 2). |
 | **Root-layout wiring** | `extractFonts` on `<html>` — the baked serving path (Step 4). |
 | **`predev` + `prebuild` scripts** | `payload fonts:download` writes the fonts + `src/app/definition.ts` your layout imports (Step 3). It reads the database directly — no running site needed. |

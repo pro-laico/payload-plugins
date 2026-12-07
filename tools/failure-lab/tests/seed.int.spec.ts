@@ -85,6 +85,31 @@ describe('validation failures (SeedValidationError, before anything is written)'
   })
 })
 
+describe('missing files (SeedValidationError, before anything is cleared)', () => {
+  it('a missing _file a collection needs is a hard error naming the node, the file, and the searched dirs — and the database is untouched', async () => {
+    const things = defineSeed('things' as never, (() => [{ _key: 'keep', title: 'Survives a failed seed' }]) as never)
+    await seed({ payload, options: { definitions: [things] as never } })
+
+    const media = defineSeed(
+      'media' as never,
+      (({ file }: { file: (n: string) => unknown }) => [{ _key: 'missing', _file: file('does-not-exist.jpg'), alt: 'Never uploads' }]) as never,
+    )
+    const e = await expectSeedError(SeedValidationError, [things, media])
+    expect(e.issues).toHaveLength(1)
+    expect(e.issues[0]).toContain("media:missing: _file 'does-not-exist.jpg' not found")
+    expect(e.issues[0]).toContain("'media' can't create a doc without a file")
+    expect(e.issues[0]).toContain('Searched:')
+    // Resolved before the clear: the earlier seed's doc is still there.
+    const kept = await payload.find({
+      collection: 'things' as never,
+      where: { title: { equals: 'Survives a failed seed' } },
+      pagination: false,
+    })
+    expect(kept.docs).toHaveLength(1)
+    record('missing _file', ...e.issues)
+  })
+})
+
 describe('skipped definitions', () => {
   it('custom.seedDisabled skips with the reason, and optional refs into the skip are dropped with a story', async () => {
     const flaky = defineSeed('flaky' as never, () => [{ _key: 'f1', title: 'Flaky One' }] as never)
@@ -148,18 +173,6 @@ describe('dependency-graph failures', () => {
 })
 
 describe('runtime failures (SeedRunError — mid-run writes that die)', () => {
-  it('a missing _file warns with the searched dirs, then the create fails NAMING the seed node', async () => {
-    const media = defineSeed(
-      'media' as never,
-      (({ file }: { file: (n: string) => unknown }) => [{ _key: 'missing', _file: file('does-not-exist.jpg'), alt: 'Never uploads' }]) as never,
-    )
-    const e = await expectSeedError(SeedRunError, [media])
-    const warns = warnMessages()
-    expect(warns.some((w) => w.includes("_file 'does-not-exist.jpg' not found") && w.includes('Searched:'))).toBe(true)
-    expect(e.message).toContain("creating 'media:missing'")
-    record('missing _file', ...warns, e.message)
-  })
-
   it('a create that fails validation names the seed node AND the field-level reason', async () => {
     const things = defineSeed('things' as never, (() => [{ _key: 'bad', title: 'Bad Thing', status: 'boom' }]) as never)
     const e = await expectSeedError(SeedRunError, [things])

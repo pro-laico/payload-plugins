@@ -91,12 +91,17 @@ export async function subsetToWoff2(buffer: Buffer, charsetText: string): Promis
 }
 
 export const isSubsetterLoadError = (err: unknown): boolean => {
-  const msg = err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err)
+  const code = isRecord(err) && typeof err.code === 'string' ? err.code : ''
+  const msg = err instanceof Error ? `${code}\n${err.message}\n${err.stack ?? ''}` : String(err)
   return (
     /(hb-subset\.wasm|harfbuzzjs|subset-font|fontkit)/i.test(msg) &&
-    /(ENOENT|no such file|cannot find module|failed to load|MODULE_NOT_FOUND)/i.test(msg)
+    /(ENOENT|no such file|cannot find (module|package)|failed to load|MODULE_NOT_FOUND)/i.test(msg)
   )
 }
+
+/** What to tell the developer when the subsetter can't load. Both causes are app-level setup. */
+export const SUBSETTER_SETUP_HINT =
+  "Install the subsetter in your app (`pnpm add subset-font fontkit` — they are peer dependencies, so the app must be able to resolve them) and, in Next.js, add `serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit']` to next.config. Docs: https://payload-plugins.prolaico.com/docs/plugins/payload-fonts"
 
 export async function probeSubsetter(): Promise<unknown | null> {
   try {

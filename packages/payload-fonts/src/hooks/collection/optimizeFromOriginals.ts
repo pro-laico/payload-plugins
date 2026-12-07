@@ -6,7 +6,7 @@ import { isNotFound } from '../../lib/isNotFound'
 import { originalIdsFromDoc } from '../../lib/fontDoc'
 import { readUploadBytes } from '../../lib/uploadBytes'
 import type { Desired, OptimizeFromOriginalsOptions, UploadDoc } from '../../types'
-import { detectMetadata, isSubsetterLoadError, resolveCharsetText, subsetToWoff2 } from '../../lib/optimizeFont'
+import { detectMetadata, isSubsetterLoadError, resolveCharsetText, SUBSETTER_SETUP_HINT, subsetToWoff2 } from '../../lib/optimizeFont'
 
 let warnedSubsetterLoad = false
 
@@ -115,11 +115,13 @@ export const optimizeFromOriginalsHook = (opts: OptimizeFromOriginalsOptions): C
           if (isSubsetterLoadError(err) && !warnedSubsetterLoad) {
             warnedSubsetterLoad = true
             req.payload.logger.error(
-              "[payload-fonts] The font subsetter failed to LOAD (subset-font / harfbuzz wasm / fontkit) — uploaded fonts are NOT being subsetted, so no web fonts will be served. In Next.js the wasm/native deps were bundled: add `serverExternalPackages: ['subset-font', 'harfbuzzjs', 'fontkit']` to your next.config. Docs: https://payload-plugins.prolaico.com/docs/plugins/payload-fonts",
+              `[payload-fonts] The font subsetter failed to LOAD (subset-font / harfbuzz wasm / fontkit) — uploaded fonts are NOT being subsetted, so no web fonts will be served. ${SUBSETTER_SETUP_HINT}`,
             )
           }
           req.payload.logger.warn({
-            msg: `[payload-fonts] typeface '${fontTitle}': optimization failed for ${originalLabel} — the file may be corrupt or not a real font; that weight will NOT be served.`,
+            msg: isSubsetterLoadError(err)
+              ? `[payload-fonts] typeface '${fontTitle}': ${originalLabel} was not optimized because the font subsetter could not load (see the error above); that weight will NOT be served.`
+              : `[payload-fonts] typeface '${fontTitle}': optimization failed for ${originalLabel} — the file may be corrupt or not a real font; that weight will NOT be served.`,
             err,
           })
         }

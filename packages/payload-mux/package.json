@@ -22,54 +22,34 @@
   ],
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./components/MuxUploaderField": {
-        "types": "./dist/components/MuxUploaderField.d.ts",
-        "import": "./dist/components/MuxUploaderField.js",
-        "default": "./dist/components/MuxUploaderField.js"
-      },
-      "./components/MuxVideoGifCell": {
-        "types": "./dist/components/MuxVideoGifCell.d.ts",
-        "import": "./dist/components/MuxVideoGifCell.js",
-        "default": "./dist/components/MuxVideoGifCell.js"
-      },
-      "./components/MuxVideoImageCell": {
-        "types": "./dist/components/MuxVideoImageCell.d.ts",
-        "import": "./dist/components/MuxVideoImageCell.js",
-        "default": "./dist/components/MuxVideoImageCell.js"
-      }
-    }
+    "access": "public"
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./components/MuxUploaderField": {
       "types": "./dist/components/MuxUploaderField.d.ts",
-      "import": "./src/components/MuxUploaderField.tsx",
-      "default": "./src/components/MuxUploaderField.tsx"
+      "@pro-laico/source": "./src/components/MuxUploaderField.tsx",
+      "import": "./dist/components/MuxUploaderField.js",
+      "default": "./dist/components/MuxUploaderField.js"
     },
     "./components/MuxVideoGifCell": {
       "types": "./dist/components/MuxVideoGifCell.d.ts",
-      "import": "./src/components/MuxVideoGifCell.tsx",
-      "default": "./src/components/MuxVideoGifCell.tsx"
+      "@pro-laico/source": "./src/components/MuxVideoGifCell.tsx",
+      "import": "./dist/components/MuxVideoGifCell.js",
+      "default": "./dist/components/MuxVideoGifCell.js"
     },
     "./components/MuxVideoImageCell": {
       "types": "./dist/components/MuxVideoImageCell.d.ts",
-      "import": "./src/components/MuxVideoImageCell.tsx",
-      "default": "./src/components/MuxVideoImageCell.tsx"
+      "@pro-laico/source": "./src/components/MuxVideoImageCell.tsx",
+      "import": "./dist/components/MuxVideoImageCell.js",
+      "default": "./dist/components/MuxVideoImageCell.js"
     }
   },
   "files": [
@@ -88,8 +68,8 @@
   },
   "dependencies": {
     "@mux/mux-node": "^14.1.1",
-    "@mux/mux-player-react": "^3.13.0",
-    "@mux/mux-uploader-react": "^1.5.0"
+    "@mux/mux-player-react": "^3.14.1",
+    "@mux/mux-uploader-react": "^1.6.1"
   },
   "peerDependencies": {
     "@payloadcms/ui": "^3.0.0",
@@ -98,13 +78,13 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@payloadcms/ui": "^3.86.0",
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
+    "@payloadcms/ui": "^3.94.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

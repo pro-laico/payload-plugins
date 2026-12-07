@@ -23,64 +23,40 @@
   "sideEffects": false,
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./components/image": {
-        "types": "./dist/components/image.d.ts",
-        "import": "./dist/components/image.js",
-        "default": "./dist/components/image.js"
-      },
-      "./utils/urls": {
-        "types": "./dist/lib/urls/index.d.ts",
-        "import": "./dist/lib/urls/index.js",
-        "default": "./dist/lib/urls/index.js"
-      },
-      "./admin/focalPreview": {
-        "types": "./dist/components/admin/focalPreview/index.d.ts",
-        "import": "./dist/components/admin/focalPreview/index.js",
-        "default": "./dist/components/admin/focalPreview/index.js"
-      },
-      "./admin/presetManager": {
-        "types": "./dist/components/admin/presetManager/index.d.ts",
-        "import": "./dist/components/admin/presetManager/index.js",
-        "default": "./dist/components/admin/presetManager/index.js"
-      }
-    }
+    "access": "public"
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./components/image": {
       "types": "./dist/components/image.d.ts",
-      "import": "./src/components/image.tsx",
-      "default": "./src/components/image.tsx"
+      "@pro-laico/source": "./src/components/image.tsx",
+      "import": "./dist/components/image.js",
+      "default": "./dist/components/image.js"
     },
     "./utils/urls": {
       "types": "./dist/lib/urls/index.d.ts",
-      "import": "./src/lib/urls/index.ts",
-      "default": "./src/lib/urls/index.ts"
+      "@pro-laico/source": "./src/lib/urls/index.ts",
+      "import": "./dist/lib/urls/index.js",
+      "default": "./dist/lib/urls/index.js"
     },
     "./admin/focalPreview": {
       "types": "./dist/components/admin/focalPreview/index.d.ts",
-      "import": "./src/components/admin/focalPreview/index.tsx",
-      "default": "./src/components/admin/focalPreview/index.tsx"
+      "@pro-laico/source": "./src/components/admin/focalPreview/index.tsx",
+      "import": "./dist/components/admin/focalPreview/index.js",
+      "default": "./dist/components/admin/focalPreview/index.js"
     },
     "./admin/presetManager": {
       "types": "./dist/components/admin/presetManager/index.d.ts",
-      "import": "./src/components/admin/presetManager/index.tsx",
-      "default": "./src/components/admin/presetManager/index.tsx"
+      "@pro-laico/source": "./src/components/admin/presetManager/index.tsx",
+      "import": "./dist/components/admin/presetManager/index.js",
+      "default": "./dist/components/admin/presetManager/index.js"
     }
   },
   "files": [
@@ -110,15 +86,15 @@
     }
   },
   "devDependencies": {
-    "@payloadcms/ui": "^3.86.0",
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "next": "^16.2.10",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "sharp": "^0.35.3",
+    "@payloadcms/ui": "^3.94.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "next": "16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

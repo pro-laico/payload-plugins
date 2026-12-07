@@ -20,7 +20,7 @@ const NEXT_MAX_TAGS = 128
 export const applyCacheTags = async (allTags: string[]): Promise<void> => {
   if (allTags.length === 0) return
   try {
-    const { cacheTag } = await import('next/cache')
+    const { cacheTag } = await import('next/cache.js')
     cacheTag(...allTags)
   } catch (err) {
     alertOnce(

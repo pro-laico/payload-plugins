@@ -23,28 +23,9 @@
   ],
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./admin/FontOriginalUpload": {
-        "types": "./dist/components/admin/FontOriginalUpload.d.ts",
-        "import": "./dist/components/admin/FontOriginalUpload.js",
-        "default": "./dist/components/admin/FontOriginalUpload.js"
-      },
-      "./PreviewFonts": {
-        "types": "./dist/components/PreviewFonts.d.ts",
-        "import": "./dist/components/PreviewFonts.js",
-        "default": "./dist/components/PreviewFonts.js"
-      }
-    }
+    "access": "public"
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
     "payload-fonts-download": "./dist/scripts/cli.js"
@@ -52,18 +33,21 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./admin/FontOriginalUpload": {
       "types": "./dist/components/admin/FontOriginalUpload.d.ts",
-      "import": "./src/components/admin/FontOriginalUpload.tsx",
-      "default": "./src/components/admin/FontOriginalUpload.tsx"
+      "@pro-laico/source": "./src/components/admin/FontOriginalUpload.tsx",
+      "import": "./dist/components/admin/FontOriginalUpload.js",
+      "default": "./dist/components/admin/FontOriginalUpload.js"
     },
     "./PreviewFonts": {
       "types": "./dist/components/PreviewFonts.d.ts",
-      "import": "./src/components/PreviewFonts.tsx",
-      "default": "./src/components/PreviewFonts.tsx"
+      "@pro-laico/source": "./src/components/PreviewFonts.tsx",
+      "import": "./dist/components/PreviewFonts.js",
+      "default": "./dist/components/PreviewFonts.js"
     }
   },
   "files": [
@@ -81,16 +65,16 @@
     "build:assets": "copyfiles -u 1 \"src/**/*.{scss,css}\" dist"
   },
   "dependencies": {
-    "dotenv": "^17.4.2",
-    "fontkit": "^2.0.4",
-    "subset-font": "^2.5.0"
+    "dotenv": "^17.4.2"
   },
   "peerDependencies": {
     "@payloadcms/ui": "^3.0.0",
+    "fontkit": "^2.0.4",
     "next": ">=15.0.0",
     "payload": "^3.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "subset-font": "^2.9.0"
   },
   "peerDependenciesMeta": {
     "next": {
@@ -98,17 +82,19 @@
     }
   },
   "devDependencies": {
-    "@payloadcms/db-sqlite": "^3.86.0",
-    "@payloadcms/ui": "^3.86.0",
+    "@payloadcms/db-sqlite": "^3.94.2",
+    "@payloadcms/ui": "^3.94.2",
     "@types/fontkit": "^2.0.9",
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/subset-font": "^2.3.0",
-    "next": "^16.2.10",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
+    "fontkit": "2.0.4",
+    "next": "16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "subset-font": "2.10.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

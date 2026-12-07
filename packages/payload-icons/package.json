@@ -21,76 +21,48 @@
   "type": "module",
   "publishConfig": {
     "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./components/Icon": {
-        "types": "./dist/components/Icon.d.ts",
-        "import": "./dist/components/Icon.js",
-        "default": "./dist/components/Icon.js"
-      },
-      "./cache": {
-        "types": "./dist/cache/index.d.ts",
-        "import": "./dist/cache/index.js",
-        "default": "./dist/cache/index.js"
-      },
-      "./admin/iconRowLabel": {
-        "types": "./dist/components/admin/iconRowLabel.d.ts",
-        "import": "./dist/components/admin/iconRowLabel.js",
-        "default": "./dist/components/admin/iconRowLabel.js"
-      },
-      "./admin/iconUsagePanel": {
-        "types": "./dist/components/admin/iconUsagePanel.d.ts",
-        "import": "./dist/components/admin/iconUsagePanel.js",
-        "default": "./dist/components/admin/iconUsagePanel.js"
-      },
-      "./admin/iconPreview": {
-        "types": "./dist/components/admin/iconPreview.d.ts",
-        "import": "./dist/components/admin/iconPreview.js",
-        "default": "./dist/components/admin/iconPreview.js"
-      }
-    },
     "bin": {
       "payload-icons-scan": "./dist/scan/cli.js"
     }
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./components/Icon": {
       "types": "./dist/components/Icon.d.ts",
-      "import": "./src/components/Icon.tsx",
-      "default": "./src/components/Icon.tsx"
+      "@pro-laico/source": "./src/components/Icon.tsx",
+      "import": "./dist/components/Icon.js",
+      "default": "./dist/components/Icon.js"
     },
     "./cache": {
       "types": "./dist/cache/index.d.ts",
-      "import": "./src/cache/index.ts",
-      "default": "./src/cache/index.ts"
+      "@pro-laico/source": "./src/cache/index.ts",
+      "import": "./dist/cache/index.js",
+      "default": "./dist/cache/index.js"
     },
     "./admin/iconRowLabel": {
       "types": "./dist/components/admin/iconRowLabel.d.ts",
-      "import": "./src/components/admin/iconRowLabel.tsx",
-      "default": "./src/components/admin/iconRowLabel.tsx"
+      "@pro-laico/source": "./src/components/admin/iconRowLabel.tsx",
+      "import": "./dist/components/admin/iconRowLabel.js",
+      "default": "./dist/components/admin/iconRowLabel.js"
     },
     "./admin/iconUsagePanel": {
       "types": "./dist/components/admin/iconUsagePanel.d.ts",
-      "import": "./src/components/admin/iconUsagePanel.tsx",
-      "default": "./src/components/admin/iconUsagePanel.tsx"
+      "@pro-laico/source": "./src/components/admin/iconUsagePanel.tsx",
+      "import": "./dist/components/admin/iconUsagePanel.js",
+      "default": "./dist/components/admin/iconUsagePanel.js"
     },
     "./admin/iconPreview": {
       "types": "./dist/components/admin/iconPreview.d.ts",
-      "import": "./src/components/admin/iconPreview.tsx",
-      "default": "./src/components/admin/iconPreview.tsx"
+      "@pro-laico/source": "./src/components/admin/iconPreview.tsx",
+      "import": "./dist/components/admin/iconPreview.js",
+      "default": "./dist/components/admin/iconPreview.js"
     }
   },
   "files": [
@@ -109,7 +81,7 @@
   "dependencies": {
     "server-only": "^0.0.1",
     "svg-path-bbox": "^2.1.0",
-    "svgo": "^4.0.2"
+    "svgo": "^4.1.0"
   },
   "peerDependencies": {
     "@payloadcms/ui": "^3.0.0",
@@ -126,12 +98,12 @@
     }
   },
   "devDependencies": {
-    "@payloadcms/ui": "^3.86.0",
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "next": "^16.2.10",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
+    "@payloadcms/ui": "^3.94.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "next": "16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

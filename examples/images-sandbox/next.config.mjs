@@ -1,4 +1,5 @@
 import { withPayload } from '@payloadcms/next/withPayload'
+import { withWorkspaceSource } from '../../tools/plugin-kit/sourceAliases.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -10,4 +11,5 @@ const nextConfig = {
   serverExternalPackages: ['sharp'],
 }
 
-export default withPayload(nextConfig)
+// Load the plugins from packages/*/src (no build step) — see MONOREPO.md → Workspace source.
+export default withPayload(withWorkspaceSource(nextConfig))

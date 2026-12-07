@@ -19,34 +19,22 @@
   "sideEffects": false,
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js",
-        "default": "./dist/index.js"
-      },
-      "./components/SeedButton": {
-        "types": "./dist/components/SeedButton.d.ts",
-        "import": "./dist/components/SeedButton.js",
-        "default": "./dist/components/SeedButton.js"
-      }
-    }
+    "access": "public"
   },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "@pro-laico/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./components/SeedButton": {
       "types": "./dist/components/SeedButton.d.ts",
-      "import": "./src/components/SeedButton.tsx",
-      "default": "./src/components/SeedButton.tsx"
+      "@pro-laico/source": "./src/components/SeedButton.tsx",
+      "import": "./dist/components/SeedButton.js",
+      "default": "./dist/components/SeedButton.js"
     }
   },
   "files": [
@@ -69,13 +57,13 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@payloadcms/ui": "^3.86.0",
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
+    "@payloadcms/ui": "^3.94.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { resolveFilePath } from '../../src/engine/files'
+import { resolveFilePath, resolveRecordFiles } from '../../src/engine/files'
 
 describe('resolveFilePath', () => {
   let root: string
@@ -48,5 +48,44 @@ describe('resolveFilePath', () => {
 
   it('returns null when nothing matches', async () => {
     expect(await resolveFilePath('missing.jpg', root, ['media', ''])).toBeNull()
+  })
+
+  it('returns null for an absolute path that does not exist', async () => {
+    expect(await resolveFilePath(join(root, 'media', 'gone.jpg'), root, ['media', ''])).toBeNull()
+  })
+})
+
+describe('resolveRecordFiles', () => {
+  let root: string
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), 'seed-records-'))
+    await mkdir(join(root, 'media'), { recursive: true })
+    await writeFile(join(root, 'media', 'hero.jpg'), 'x')
+  })
+
+  afterAll(async () => {
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it('maps every found file to its path', async () => {
+    const res = await resolveRecordFiles([{ nodeId: 'media:hero', slug: 'media', name: 'hero.jpg', subdir: 'media' }], root, () => true)
+    expect(res.paths.get('media:hero')).toBe(join(root, 'media', 'hero.jpg'))
+    expect(res.missingRequired).toEqual([])
+    expect(res.missingOptional).toEqual([])
+  })
+
+  it('reports a missing file as required when the collection needs one, naming where it looked', async () => {
+    const res = await resolveRecordFiles([{ nodeId: 'media:logo', slug: 'media', name: 'logo.png', subdir: 'media' }], root, () => true)
+    expect(res.paths.size).toBe(0)
+    expect(res.missingRequired).toHaveLength(1)
+    expect(res.missingRequired[0]).toContain("media:logo: _file 'logo.png' not found")
+    expect(res.missingRequired[0]).toContain(join(root, 'media'))
+  })
+
+  it('reports a missing file as optional when the doc can be created without it', async () => {
+    const res = await resolveRecordFiles([{ nodeId: 'docs:a', slug: 'docs', name: 'a.pdf', subdir: 'docs' }], root, () => false)
+    expect(res.missingRequired).toEqual([])
+    expect(res.missingOptional[0]).toContain('created without it')
   })
 })

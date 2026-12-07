@@ -8,8 +8,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@payloadcms/db-sqlite": "^3.86.0",
-    "@payloadcms/richtext-lexical": "^3.86.0",
+    "@payloadcms/db-sqlite": "^3.94.2",
+    "@payloadcms/richtext-lexical": "^3.94.2",
     "@pro-laico/payload-dev-tools": "workspace:*",
     "@pro-laico/payload-fonts": "workspace:*",
     "@pro-laico/payload-icons": "workspace:*",
@@ -18,15 +18,17 @@
     "@pro-laico/payload-revalidate": "workspace:*",
     "@pro-laico/payload-seed": "workspace:*",
     "cross-env": "^10.1.0",
+    "fontkit": "2.0.4",
     "graphql": "^16.14.2",
-    "next": "^16.2.10",
-    "payload": "^3.86.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "sharp": "^0.35.3"
+    "next": "^16.4.6",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "subset-font": "2.10.0"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
+    "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   }

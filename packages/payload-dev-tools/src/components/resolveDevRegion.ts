@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers'
+import { cookies } from 'next/headers.js'
 
 import { regionFor } from '../lib/regions'
 import { devEnabled } from '../lib/devEnabled'

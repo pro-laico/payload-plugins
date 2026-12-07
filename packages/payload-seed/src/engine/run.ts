@@ -6,7 +6,7 @@ import { resolveOptions } from '../options'
 import { notifyAfterSeed } from '../listeners'
 import { file, isFileToken, isRef, ref } from '../refs'
 import { collectTokens, docNodeId, resolveTokens } from './tokens'
-import { resolveFilePath, readFileAsUpload, searchedDirs } from './files'
+import { readFileAsUpload, resolveRecordFiles } from './files'
 import { SeedRunError, SeedValidationError, validateModel } from './validate'
 import type {
   AssetCollection,
@@ -214,6 +214,32 @@ export async function runSeed({ payload, req, options, definitions }: RunSeedArg
   const isRequired = (collection: string, field: string): boolean => requiredFields.get(collection)?.has(field) ?? false
   const { order, deferred } = buildGraph(model, { isRequired })
 
+  // Resolve every _file before anything is cleared: a missing file a collection can't do without
+  // fails here, with the paths searched, and leaves the database untouched.
+  const fileRequests = model.collections.flatMap((coll) =>
+    coll.records.flatMap((rec) =>
+      rec.file
+        ? [
+            {
+              nodeId: docNodeId(coll.slug, rec.key),
+              slug: coll.slug,
+              name: rec.file.name,
+              subdir: assetBySlug.get(coll.slug)?.subdir ?? options.options.assetSubDirs[coll.slug] ?? coll.slug,
+            },
+          ]
+        : [],
+    ),
+  )
+  const isFileRequired = (slug: string): boolean => {
+    const asset = assetBySlug.get(slug)
+    if (asset) return requiredFields.get(slug)?.has(asset.sourceField) ?? false
+    const upload = payload.collections[slug]?.config.upload
+    return Boolean(upload) && !(isRecord(upload) && upload.filesRequiredOnCreate === false)
+  }
+  const files = await resolveRecordFiles(fileRequests, options.options.assetsDir, isFileRequired)
+  if (files.missingRequired.length) throw new SeedValidationError(files.missingRequired)
+  for (const msg of files.missingOptional) payload.logger.warn({ msg: `[payload-seed] ${msg}` })
+
   const deferredByNode = new Map<string, Set<string>>()
   for (const d of deferred) {
     const set = deferredByNode.get(d.node) ?? new Set<string>()
@@ -261,19 +287,11 @@ export async function runSeed({ payload, req, options, definitions }: RunSeedArg
     let data: Record<string, unknown> = isRecord(resolved) ? resolved : {}
     let uploadFile: Awaited<ReturnType<typeof readFileAsUpload>> | undefined
 
-    if (record.file) {
+    const path = files.paths.get(nodeId)
+    if (record.file && path) {
       const asset = assetBySlug.get(slug)
-      const subdir = asset?.subdir ?? options.options.assetSubDirs[slug] ?? slug
-      const subdirs = [subdir, '']
-      const path = await resolveFilePath(record.file.name, options.options.assetsDir, subdirs)
-      if (!path) {
-        const searched = searchedDirs(record.file.name, options.options.assetsDir, subdirs).join(', ')
-        payload.logger.warn({ msg: `[payload-seed] ${nodeId}: _file '${record.file.name}' not found - skipped. Searched: ${searched}` })
-      } else if (asset) {
-        data = { ...data, [asset.sourceField]: { file: path, ...record.file.options } }
-      } else if (isUpload(slug)) {
-        uploadFile = await readFileAsUpload(path)
-      }
+      if (asset) data = { ...data, [asset.sourceField]: { file: path, ...record.file.options } }
+      else if (isUpload(slug)) uploadFile = await readFileAsUpload(path)
     }
 
     payload.logger.info(`[payload-seed] seeding '${nodeId}'`)

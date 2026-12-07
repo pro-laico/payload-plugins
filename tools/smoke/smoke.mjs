@@ -1,14 +1,15 @@
 // Exercises the PUBLISHED artifact, which nothing else in this repo does.
 //
-// In the workspace every package's `exports` points at `./src/*.ts` and apps import source. On
-// publish, `publishConfig` swaps `exports` to `./dist/*.js` and `files: ["dist"]` ships only the
-// build — a completely different package from the one the tests, sandboxes, and failure-lab load.
+// Every package's `exports` resolve to `./dist/*.js`, but in the workspace the tests, sandboxes, and
+// failure-lab turn on the `@pro-laico/source` condition and load `./src/*.ts` instead (see
+// tools/plugin-kit/sourceAliases.mjs). `files: ["dist"]` ships only the build — a completely
+// different package from the one the workspace loads.
 // So a stale `dist`, a file missing from `files`, an `exports` entry pointing at something that was
 // never built, or an import of `@payload-config` (which a consumer cannot resolve from node_modules)
 // all ship green and fail in someone else's app. That happened.
 //
-// `pnpm pack` applies publishConfig and runs each package's `prepack` -> `pnpm build`, so the
-// tarballs here are exactly what `pnpm publish` would upload, freshly built.
+// `pnpm pack` runs each package's `prepack` -> `pnpm build`, so the tarballs here are exactly what
+// `pnpm publish` would upload, freshly built.
 //
 // Deliberately NOT a Next build: this checks resolution, not rendering. It cannot catch a
 // Turbopack-specific resolution quirk or a broken client component. See tools/smoke/README.md.
@@ -32,12 +33,17 @@ const PEERS = {
   react: '^19.2.7',
   'react-dom': '^19.2.7',
   sharp: '^0.35.2',
+  // payload-fonts' subsetter: peers, because Next resolves serverExternalPackages from the app.
+  'subset-font': '^2.9.0',
+  fontkit: '^2.0.4',
 }
 
 // Subpaths whose module graph is server-side, so plain Node can attempt them. Admin panels and
 // client components pull @payloadcms/ui and its CSS, which only a bundler can load — those are
-// covered by resolving their exports target to a real file instead.
-const IMPORTABLE = new Set(['.', './cache', './toolbar', './utils/urls'])
+// covered by resolving their exports target to a real file instead. `./toolbar` is in that group:
+// it renders a 'use client' component (hooks), which only Next's RSC bundler swaps for a client
+// reference — plain Node under react-server can't link it.
+const IMPORTABLE = new Set(['.', './cache', './utils/urls'])
 
 const failures = []
 const fail = (message) => {
@@ -53,11 +59,16 @@ const run = (cmd, args, cwd, shell = false) => execFileSync(cmd, args, { cwd, en
 const runPm = (cmd, args, cwd) => run(WIN ? `${cmd}.cmd` : cmd, args, cwd, WIN)
 
 /** Every file an exports map can point at, as [subpath, relative target] pairs. */
+// The workspace-only source condition. It ships in the manifest but nothing outside the repo turns it
+// on, and its `./src` targets are deliberately not in the tarball — so it's skipped here.
+const SOURCE_CONDITION = '@pro-laico/source'
+
 const exportTargets = (exports) => {
   const out = []
   const walk = (subpath, node) => {
     if (typeof node === 'string') out.push([subpath, node])
-    else if (node && typeof node === 'object') for (const value of Object.values(node)) walk(subpath, value)
+    else if (node && typeof node === 'object')
+      for (const [key, value] of Object.entries(node)) if (key !== SOURCE_CONDITION) walk(subpath, value)
   }
   for (const [subpath, node] of Object.entries(exports ?? {})) walk(subpath, node)
   return out
@@ -116,7 +127,8 @@ try {
 
     if (manifest.exports === undefined) fail(`${name}: installed package has no exports map`)
     for (const [subpath, target] of exportTargets(manifest.exports)) {
-      if (target.startsWith('./src/')) fail(`${name} ${subpath}: exports still points at source (${target}) — publishConfig didn't swap`)
+      if (target.startsWith('./src/'))
+        fail(`${name} ${subpath}: a consumer-facing condition points at source (${target}) — it must resolve to dist`)
       else if (!existsSync(join(installed, target))) fail(`${name} ${subpath}: exports -> ${target}, which is not in the package`)
     }
     if (!existsSync(join(installed, 'dist'))) fail(`${name}: no dist/ in the published package`)

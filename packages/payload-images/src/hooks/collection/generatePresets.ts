@@ -1,4 +1,4 @@
-import { after } from 'next/server'
+import { after } from 'next/server.js'
 import type { CollectionAfterChangeHook, Payload } from 'payload'
 
 import { getServerSideURL } from '../../lib/getServerSideURL'

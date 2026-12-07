@@ -52,6 +52,37 @@ straight into the component.
   tiny cards).
 </Callout>
 
+## Cache Components
+
+With `cacheComponents: true` in `next.config`, Next prerenders every route it can, and any data
+read that isn't cached or behind `<Suspense>` stops the build. A Payload Local API read counts:
+`fetch()` reaches the database (and Payload stamps the request with the current time), so the
+build fails with an error about `Date.now()` or uncached data. This is the same for every Payload
+read, not only images.
+
+Cache the read. Put it in a `'use cache'` function and render from its result:
+
+```tsx
+import { cacheLife } from 'next/cache'
+import { ResponsiveImage } from '@pro-laico/payload-images/components/image'
+import { imageFor } from '@/lib/imageFor'
+
+async function heroImage(id: string) {
+  'use cache'
+  cacheLife('hours')
+  return imageFor(id).aspectRatio('16:9').blur('md').fetch()
+}
+
+export async function Hero({ id }: { id: string }) {
+  const img = await heroImage(id)
+  return img && <ResponsiveImage {...img} sizes="(max-width: 768px) 100vw, 50vw" />
+}
+```
+
+The returned doc is plain data, so it caches cleanly. Tag the entry (`cacheTag`) or use
+[payload-revalidate](/docs/plugins/payload-revalidate) so an edit refreshes it. Without Cache
+Components, none of this is needed.
+
 ## `<ResponsiveImage>`
 
 A **passive** `<img>`. It paints exactly what the read delivered: the doc's `src`/`srcset`, plus
