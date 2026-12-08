@@ -9,13 +9,13 @@ These [Payload CMS](https://payloadcms.com/) plugins are meant to make aspects o
 
 | Plugin | |
 | --- | --- |
-| [`@pro-laico/payload-seed`](https://payload-plugins.prolaico.com/docs/plugins/payload-seed) | Type-safe database seeding. |
-| [`@pro-laico/payload-images`](https://payload-plugins.prolaico.com/docs/plugins/payload-images) | Sanity CMS Style Images Pipeline With Extra QOL Features |
-| [`@pro-laico/payload-fonts`](https://payload-plugins.prolaico.com/docs/plugins/payload-fonts) | Upload & Automatically Optimize Fonts. Serve With Next.js Local Fonts. |
-| [`@pro-laico/payload-icons`](https://payload-plugins.prolaico.com/docs/plugins/payload-icons) | No more cookie cutter icons. Build your own optimized icon library.|
-| [`@pro-laico/payload-mux`](https://payload-plugins.prolaico.com/docs/plugins/payload-mux) | End to end Mux video handling collection. |
-| [`@pro-laico/payload-revalidate`](https://payload-plugins.prolaico.com/docs/plugins/payload-revalidate) | Surgical tag-based Next.js cache revalidation, with a dependency map. |
-| [`@pro-laico/payload-dev-tools`](https://payload-plugins.prolaico.com/docs/plugins/payload-dev-tools) | Tools to make Payload CMS app development easier/faster. |
+| [`@pro-laico/payload-seed`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-seed) | Type-safe database seeding. |
+| [`@pro-laico/payload-images`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-images) | Sanity CMS Style Images Pipeline With Extra QOL Features |
+| [`@pro-laico/payload-fonts`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-fonts) | Upload & Automatically Optimize Fonts. Serve With Next.js Local Fonts. |
+| [`@pro-laico/payload-icons`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-icons) | No more cookie cutter icons. Build your own optimized icon library.|
+| [`@pro-laico/payload-mux`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-mux) | End to end Mux video handling collection. |
+| [`@pro-laico/payload-revalidate`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-revalidate) | Surgical tag-based Next.js cache revalidation, with a dependency map. |
+| [`@pro-laico/payload-dev-tools`](https://payload-plugins-docs.vercel.app/docs/plugins/payload-dev-tools) | Tools to make Payload CMS app development easier/faster. |
 
 > [!NOTE]
 > I only have one set of eyes. If you notice a bug, or have a feature request, please make an issue and I will do my best to address it. All feedback is appreciated!
