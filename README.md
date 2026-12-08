@@ -5,7 +5,7 @@
 
 These [Payload CMS](https://payloadcms.com/) plugins are meant to make aspects of using Payload CMS simpler and more powerful. Unlocking new ways of interacting with your data, and making end users experiences better. Most plugins are 0 config and can be dropped into a repo without issue. 
 
-**[Documentation → payload-plugins.prolaico.com](https://payload-plugins.prolaico.com)*
+**[Documentation → payload-plugins-docs.vercel.app](https://payload-plugins-docs.vercel.app)*
 
 | Plugin | |
 | --- | --- |
