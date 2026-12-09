@@ -5,6 +5,7 @@ import { readImagesMarker } from './marker'
 import { RESPONSIVE_IMAGE_SELECT } from './renderIntent'
 import type {
   BlurRenderIntent,
+  ImageDocReader,
   ImageFor,
   ImageForChain,
   ImageRenderContext,
@@ -26,7 +27,13 @@ const sourceId = (source: ImageSource): string | number | null => {
 
 let warnedMissingCollection = false
 
-export const createImageFor = (payload: Payload | Promise<Payload>): ImageFor => {
+/** The read contract, verbatim: one `findByID` that declares its render on the read. */
+export const readImageDoc: ImageDocReader = (payload, collection, id, context) =>
+  payload.findByID({ id, collection: asSlug(collection), depth: 0, select: RESPONSIVE_IMAGE_SELECT, context, disableErrors: true })
+
+/** The chain, over whichever reader runs the read — `createImageFor` passes the direct one,
+ * `createCachedImageFor` (src/cache) the cached one. Everything else is shared. */
+export const buildImageFor = (payload: Payload | Promise<Payload>, read: ImageDocReader): ImageFor => {
   const chain = (state: ChainState): ImageForChain => ({
     aspectRatio: (aspectRatio) => chain({ ...state, image: { ...state.image, aspectRatio } }),
     quality: (quality) => chain({ ...state, image: { ...state.image, quality } }),
@@ -51,7 +58,7 @@ export const createImageFor = (payload: Payload | Promise<Payload>): ImageFor =>
         ...(state.image ? { image: state.image } : {}),
         ...(state.blur ? { blur: state.blur } : {}),
       } satisfies ImageRenderContext
-      const doc = await p.findByID({ id, collection, depth: 0, select: RESPONSIVE_IMAGE_SELECT, context, disableErrors: true })
+      const doc = await read(p, collection, id, context)
       // The RESPONSIVE_IMAGE_SELECT projection produces this row's shape; a light record check confirms a real doc.
       const isResponsive = (v: unknown): v is ResponsiveImageDoc => isRecord(v)
       return isResponsive(doc) ? doc : null
@@ -60,3 +67,5 @@ export const createImageFor = (payload: Payload | Promise<Payload>): ImageFor =>
   return (source, render) =>
     chain({ source, ...(render?.image ? { image: render.image } : {}), ...(render?.blur ? { blur: render.blur } : {}) })
 }
+
+export const createImageFor = (payload: Payload | Promise<Payload>): ImageFor => buildImageFor(payload, readImageDoc)

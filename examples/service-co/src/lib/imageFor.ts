@@ -1,15 +1,16 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
-import { createImageFor } from '@pro-laico/payload-images'
+import { createCachedImageFor } from '@pro-laico/payload-images/cache'
 
 /**
  * The project's Sanity-style image getter, seeded ONCE with this app's Payload handle —
- * `createImageFor` takes the `getPayload` promise as-is (only `fetch()` awaits it):
+ * `createCachedImageFor` takes the `getPayload` promise as-is (only `fetch()` awaits it):
  *
  *   const img = await imageFor(id).aspectRatio('4:3').blur('md').fetch()
  *   if (img) return <ResponsiveImage {...img} sizes="50vw" />
  *
- * Note this runs the read directly (no 'use cache' / cacheDoc tagging) — the cached,
- * revalidate-tagged variant of the same read is `getImage` in src/lib/data.ts.
+ * The read runs inside the plugin's own tagged 'use cache' scope: each (image, render) is one
+ * entry, so pages that render images still prerender, and the plugin's write hooks refresh an
+ * image's entries when it is edited or deleted. Nothing to wire up here.
  */
-export const imageFor = createImageFor(getPayload({ config }))
+export const imageFor = createCachedImageFor(getPayload({ config }))

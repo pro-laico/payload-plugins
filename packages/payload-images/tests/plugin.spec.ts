@@ -102,7 +102,8 @@ describe('imagesPlugin — default (creates the images collection)', () => {
     expect(variantLimit?.defaultValue).toBe(200)
     expect(byName(images.fields, 'presets')).toBeTruthy()
     expect(byName(images.fields, 'presetManager')).toBeTruthy() // the admin ui field
-    expect(images.hooks?.afterChange).toHaveLength(3) // purge + prewarm enqueue + preset generation
+    expect(images.hooks?.afterDelete).toHaveLength(1) // cache bust
+    expect(images.hooks?.afterChange).toHaveLength(4) // purge + prewarm enqueue + preset generation + cache bust
     // A custom cap default threads through:
     const capped = (run({ options: { variantLimit: 50 } }).collections ?? []).find((c) => c.slug === 'images') as CollectionConfig
     expect((byName(capped.fields, 'variantLimit') as { defaultValue?: number }).defaultValue).toBe(50)
@@ -190,7 +191,7 @@ describe('imagesPlugin — prewarm (on by default, `prewarm: false` opts out of 
     expect((out.jobs?.tasks ?? []).map((t) => (t as { slug?: string }).slug)).toContain('imagesPrewarm')
     expect((out.bin ?? []).map((b) => b.key)).toContain('images:prewarm')
     const images = (out.collections ?? []).find((c) => c.slug === 'images') as CollectionConfig
-    expect(images.hooks?.afterChange).toHaveLength(3) // purge + prewarm enqueue + preset generation
+    expect(images.hooks?.afterChange).toHaveLength(4) // purge + prewarm enqueue + preset generation + cache bust
     const marker = (
       out.custom as {
         payloadImages?: {
@@ -220,7 +221,7 @@ describe('imagesPlugin — prewarm (on by default, `prewarm: false` opts out of 
   it('strategy.onUpload: false drops only the enqueue hook — endpoints, task, and CLI stay', () => {
     const out = run({ options: { prewarm: { strategy: { onUpload: false } } } })
     const images = (out.collections ?? []).find((c) => c.slug === 'images') as CollectionConfig
-    expect(images.hooks?.afterChange).toHaveLength(2) // purge + preset generation, no prewarm enqueue
+    expect(images.hooks?.afterChange).toHaveLength(3) // purge + preset generation + cache bust, no prewarm enqueue
     expect((out.jobs?.tasks ?? []).map((t) => (t as { slug?: string }).slug)).toContain('imagesPrewarm')
     expect((out.bin ?? []).map((b) => b.key)).toContain('images:prewarm')
     const paths = (out.endpoints ?? []).map((e) => `${e.method} ${e.path}`)

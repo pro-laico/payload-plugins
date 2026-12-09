@@ -50,7 +50,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "scripts": {
     "build": "pnpm clean && pnpm build:types && pnpm build:swc",

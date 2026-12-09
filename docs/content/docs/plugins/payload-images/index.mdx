@@ -123,6 +123,10 @@ return img && <ResponsiveImage {...img} sizes="(max-width: 768px) 100vw, 50vw" /
 
 That's a focal-cropped, responsive, placeholder-backed `<img>`. [Rendering images](/docs/plugins/payload-images/rendering)
 covers everything it just did.
+
+On Next.js 16 with `cacheComponents: true`? Seed with `createCachedImageFor` from `@pro-laico/payload-images/cache`
+instead — same chain, cached per image and refreshed when the image changes. See
+[With Cache Components](/docs/plugins/payload-images/rendering#with-cache-components).
 </Step>
 
 </Steps>

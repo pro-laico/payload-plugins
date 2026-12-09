@@ -52,6 +52,36 @@ straight into the component.
   tiny cards).
 </Callout>
 
+### With Cache Components
+
+On Next.js 16 with `cacheComponents: true`, seed the getter from the `/cache` entry instead. Same
+chain, same doc — the read just runs inside a tagged `'use cache'` scope:
+
+```ts title="src/lib/imageFor.ts"
+import config from '@payload-config'
+import { getPayload } from 'payload'
+import { createCachedImageFor } from '@pro-laico/payload-images/cache'
+
+export const imageFor = createCachedImageFor(getPayload({ config }))
+```
+
+`fetch()` can then be awaited straight from a Server Component and the page still prerenders, on
+any database. Each image and declared render is its own cache entry, and the plugin refreshes it
+when that image is edited or deleted — see
+[Revalidation](/docs/plugins/payload-images/caching#revalidation).
+
+<Callout type="warn">
+  **A bare `createImageFor` read can fail a Cache Components build.** It's an uncached database
+  read, so Next wants it inside `<Suspense>` — and on a networked database such as MongoDB the
+  driver reads the clock before its first byte of IO, which Next rejects during a prerender
+  (`next-prerender-current-time`). A local SQLite file doesn't trip it, so the build only breaks
+  once you switch adapters. `createCachedImageFor` is the fix; keep `createImageFor` for apps
+  without `cacheComponents`.
+</Callout>
+
+The cached entry is shared by every visitor and, like `createImageFor`, reads through the Local
+API's defaults — collection access rules aren't applied. Use it for images that are public.
+
 ## `<ResponsiveImage>`
 
 A **passive** `<img>`. It paints exactly what the read delivered: the doc's `src`/`srcset`, plus

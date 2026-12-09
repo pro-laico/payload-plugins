@@ -16,6 +16,7 @@
     "prebuild": "cross-env ENABLE_SEED=true pnpm payload seed"
   },
   "dependencies": {
+    "@payloadcms/db-mongodb": "^3.86.0",
     "@payloadcms/db-sqlite": "^3.86.0",
     "@payloadcms/next": "^3.86.0",
     "@payloadcms/richtext-lexical": "^3.86.0",

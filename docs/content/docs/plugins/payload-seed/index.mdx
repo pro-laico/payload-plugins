@@ -163,8 +163,9 @@ You can also run the seed from the CLI (`ENABLE_SEED=true pnpm payload seed`) or
 `/api/seed`. See [Running the seed](/docs/plugins/payload-seed/running) for all four entry points.
 
 <Callout type="info">
-  The CLI can trip a Node 24 tsx bug at boot. If it does, use the admin button or endpoint instead —
-  see [Troubleshooting](/docs/plugins/payload-seed/troubleshooting).
+  On Payload 3.85.1 or older with Node 23.5+, the CLI dies at boot with `ENOENT … node:crypto`.
+  Upgrade Payload, or use the admin button or endpoint instead — see
+  [Troubleshooting](/docs/plugins/payload-seed/troubleshooting).
 </Callout>
 </Step>
 
@@ -191,7 +192,7 @@ You can also run the seed from the CLI (`ENABLE_SEED=true pnpm payload seed`) or
 </Card>
 
 <Card title="Troubleshooting" href="/docs/plugins/payload-seed/troubleshooting">
-  Symptom-first fixes — the `ENABLE_SEED` gate, missing files, circular refs, and the Node 24 tsx bug.
+  Symptom-first fixes — the `ENABLE_SEED` gate, missing files, circular refs, and the `node:crypto` CLI crash on older Payload.
 </Card>
 
 </Cards>

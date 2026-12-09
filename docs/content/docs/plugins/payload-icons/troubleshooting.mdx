@@ -11,7 +11,7 @@ Most `payload-icons` problems come down to a set that isn't active, a stroke-dra
 | **Icon renders as a solid blob** (an outline fills in — a circle becomes a disk) | The uploaded SVG is stroke-drawn (`fill="none" stroke="…"`, Lucide/Feather-style). The optimizer themes filled glyphs by rewriting their colors to `currentColor`, so a stroke icon's enclosed shapes fill solid. | Upload solid **fill-based** glyphs instead (Noun Project-style filled paths). The upload detects the stroke signature and flags it in the doc's `optimized` report — check that field on the `icon` doc. |
 | **Blank admin icon preview** (icon-preview component missing) | The preview components register by string path and the import map is stale. | Run `pnpm payload generate:importmap`, then restart the dev server. |
 | **Requested icons panel is empty in production** | The static scan reads your source, which isn't on disk at runtime. | Run `payload-icons-scan` in your build to write `icon-usage-manifest.json` for the panel to read. |
-| **SVG upload rejected** | Payload blocks SVG uploads by default (they're on its restricted-file-types list). | Nothing to do — the `icon` collection sanitizes every file and opts in automatically via `upload.allowRestrictedFileTypes`. If you overrode `upload`, keep that flag set. |
+| **SVG upload rejected** | Payload blocks SVG uploads by default (they're on its restricted-file-types list). | Nothing to do — the `icon` collection is SVG-only and opts in automatically via `upload.allowRestrictedFileTypes`. If you overrode `upload`, keep that flag set. |
 
 ## Building the `<Icon>` component
 
@@ -47,4 +47,5 @@ These aren't bugs — they're how the plugin works.
 
 - **The lookup name is the set entry's name, not the filename.** Renaming an uploaded file changes nothing; the `iconsArray` row's name is the key your code references.
 - **No revalidation is built in.** A statically rendered page bakes the SVG at build time and won't reflect an edit or an active-set swap until the route revalidates. Install [`@pro-laico/payload-revalidate`](/docs/plugins/payload-revalidate) to make the whole surface self-healing, or wire `revalidatePath` / `revalidateTag` yourself. See [Revalidation](/docs/plugins/payload-icons/how-it-works#revalidation).
-- **SVGs using `transform` / `clip-path` skip the geometry rewrite** (it can't be applied safely) but are still sanitized before storage.
+- **SVGs using `transform` / `clip-path` skip the geometry rewrite** (it can't be applied safely), but their `svgString` is still sanitized.
+- **The stored file is the original upload, not the optimized icon.** `/api/icon/file/<filename>` returns the SVG as it was uploaded, unoptimized and unsanitized; the site renders `svgString`. See [The original file is kept](/docs/plugins/payload-icons/collections#the-original-file-is-kept).

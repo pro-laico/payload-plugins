@@ -102,7 +102,7 @@ the title already renders as the H1. Lead straight into the intro and the sympto
   required step may live only inside a `//` comment.
 - **End at a visible result** — "you now see your font on the page." If nothing renders until an
   admin action happens, that action is a quickstart step.
-- Inline a one-line caveat where a step has a common failure (the Node 24 tsx issue for the seed CLI;
+- Inline a one-line caveat where a step has a common failure (the `node:crypto` CLI crash on older Payload for the seed CLI;
   stroke SVGs for icons; a layout import a later step generates).
 
 ## Reference rules

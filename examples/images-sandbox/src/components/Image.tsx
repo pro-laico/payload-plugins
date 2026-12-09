@@ -11,8 +11,8 @@ import { imageFor } from '../lib/imageFor'
  * `<ResponsiveImage>`. No config, no URL math, nothing client-side. The props type
  * ({@link ImageProps}) ships with the plugin.
  *
- * A real app wraps this same read in its cache layer (keyed by id + render) — see the
- * payload-revalidate example for that version.
+ * The getter is the plugin's cached one (`createCachedImageFor`): each (image, render) is its own
+ * tagged cache entry, refreshed by the plugin when that image is edited or deleted.
  */
 export async function Image({ id, image, blur, ...rest }: ImageProps) {
   const doc = await imageFor(id, { image, blur }).fetch()

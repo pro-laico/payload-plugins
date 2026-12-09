@@ -41,12 +41,43 @@ const normalizeWeight = (weight?: number): string | undefined => {
   return String(Math.min(900, Math.max(100, Math.round(weight / 100) * 100)))
 }
 
+/* fontkit/subset-font must never be bundled: they load wasm/native assets by a path relative to
+ * their own module, and a bundler rewrites that to a virtual path that doesn't exist on disk, so
+ * the subset step silently fails (hb-subset.wasm ENOENT). Each is loaded in two steps, and it
+ * takes both to cover every install layout:
+ *
+ * 1. Hidden from the bundler (`turbopackIgnore`/`webpackIgnore`). Node resolves the bare specifier
+ *    at runtime, so nothing can rewrite the wasm path — even in an app that forgot
+ *    `serverExternalPackages`. But from inside a Next server it resolves from the app's `.next`
+ *    chunk, which only finds the package if the app can see it: a hoisted install, or the app's
+ *    own dependency. Under pnpm's isolated linker it can't ("Cannot find package 'subset-font'").
+ * 2. So on failure, a plain import the bundler does see. With the app's `serverExternalPackages`
+ *    it registers the external and links it (`.next/node_modules/subset-font-<hash>`), which
+ *    resolves under any linker.
+ *
+ * Don't collapse this to either one: the first alone breaks every in-server save under pnpm, the
+ * second alone drops the protection for an app without `serverExternalPackages`.
+ *
+ * The order lives in `loadUnbundled` so it can be unit-tested — a test runner resolves both imports
+ * the same way, so only a real server shows the difference between them (the fonts-sandbox
+ * `optimizer-in-server` test boots one). */
+export const loadUnbundled = <T>(hidden: () => Promise<T>, visible: () => Promise<T>): Promise<T> => hidden().catch(() => visible())
+
+const loadFontkit = (): Promise<unknown> =>
+  loadUnbundled<unknown>(
+    () => import(/* turbopackIgnore: true */ /* webpackIgnore: true */ 'fontkit'),
+    () => import('fontkit'),
+  )
+
+const loadSubsetFont = () =>
+  loadUnbundled(
+    () => import(/* turbopackIgnore: true */ /* webpackIgnore: true */ 'subset-font'),
+    () => import('subset-font'),
+  )
+
 export async function detectMetadata(buffer: Buffer): Promise<FontFileMetadata | null> {
   try {
-    // Never bundle: fontkit/subset-font load wasm/native assets by a path relative to their own
-    // module — bundling rewrites it to a virtual path that doesn't exist on disk and the subset
-    // step silently fails (hb-subset.wasm ENOENT). Belt to serverExternalPackages' suspenders.
-    const mod: unknown = await import(/* turbopackIgnore: true */ /* webpackIgnore: true */ 'fontkit')
+    const mod: unknown = await loadFontkit()
     const modRec = isRecord(mod) ? mod : {}
     const defaultRec = isRecord(modRec.default) ? modRec.default : {}
     const create = typeof modRec.create === 'function' ? modRec.create : typeof defaultRec.create === 'function' ? defaultRec.create : null
@@ -86,7 +117,7 @@ export async function detectMetadata(buffer: Buffer): Promise<FontFileMetadata |
 }
 
 export async function subsetToWoff2(buffer: Buffer, charsetText: string): Promise<Buffer> {
-  const subsetFont = (await import(/* turbopackIgnore: true */ /* webpackIgnore: true */ 'subset-font')).default
+  const subsetFont = (await loadSubsetFont()).default
   return subsetFont(buffer, charsetText, { targetFormat: 'woff2' })
 }
 
@@ -94,7 +125,7 @@ export const isSubsetterLoadError = (err: unknown): boolean => {
   const msg = err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err)
   return (
     /(hb-subset\.wasm|harfbuzzjs|subset-font|fontkit)/i.test(msg) &&
-    /(ENOENT|no such file|cannot find module|failed to load|MODULE_NOT_FOUND)/i.test(msg)
+    /(ENOENT|no such file|cannot find module|cannot find package|failed to load|MODULE_NOT_FOUND)/i.test(msg)
   )
 }
 

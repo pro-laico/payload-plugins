@@ -19,6 +19,10 @@ const img = await imageFor(post.hero).aspectRatio('16:9').blur('md').fetch()
 if (img) return <ResponsiveImage {...img} alt={img.alt ?? ''} sizes="50vw" />
 ```
 
+On Next.js 16 with Cache Components (`cacheComponents: true`), seed with `createCachedImageFor` from
+`@pro-laico/payload-images/cache` instead: the same chain, with each read cached per image and
+refreshed by the plugin when that image is edited or deleted.
+
 Opt into **smart prewarming** (`prewarm: true`) and the endpoint learns which renders the site
 actually serves, pre-generating exactly those variants for new/replaced images via a deferred
 Payload Job — the first visitor never pays the transform.

@@ -11,6 +11,7 @@ import { PLACEHOLDER_FIELD_NAMES } from '../../../lib/placeholders/qualities'
 import { placeholderField, placeholderStorageFields } from './fields/placeholder'
 import { hasAlphaField, isOpaqueField, paletteField } from './fields/mediaMetadata'
 import { enqueuePrewarmAfterChange } from '../../../hooks/collection/enqueuePrewarm'
+import { bustImageCacheAfterChange, bustImageCacheAfterDelete } from '../../../hooks/collection/bustImageCache'
 import { generatePresetsAfterChange } from '../../../hooks/collection/generatePresets'
 import { purgeVariantsBeforeDelete } from '../../../hooks/collection/purgeVariantsOnDelete'
 import { purgeStaleVariantsAfterChange } from '../../../hooks/collection/purgeStaleVariants'
@@ -126,8 +127,11 @@ export const imageEnhancements = (opts: CreateImagesOptions = {}): Partial<Colle
         purgeStaleVariantsAfterChange({ variantSlug }),
         ...(opts.prewarm ? [enqueuePrewarmAfterChange(opts.prewarm)] : []),
         ...(presetGen ? [presetGen] : []),
+        // Last: by now the doc carries its final version token, so the re-read rebuilds from it.
+        bustImageCacheAfterChange(),
       ],
       beforeDelete: [purgeVariantsBeforeDelete({ variantSlug })],
+      afterDelete: [bustImageCacheAfterDelete()],
     },
     defaultPopulate,
     forceSelect,

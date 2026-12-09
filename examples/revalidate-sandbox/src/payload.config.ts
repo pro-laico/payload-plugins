@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { buildConfig } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -15,17 +16,24 @@ import { SiteSettings } from './globals/SiteSettings'
 const filename = fileURLToPath(import.meta.url)
 const currentDir = dirname(filename)
 
+// SQLite by default — a local file, which is what CI and the tests run on. Point DATABASE_URI at a
+// `mongodb://` URL to run the same app on MongoDB instead; uploads stay on local disk either way.
+const databaseURI = process.env.DATABASE_URI || 'file:./revalidate-sandbox.db'
+const isMongo = databaseURI.startsWith('mongodb')
+
 export default buildConfig({
   admin: { user: Users.slug, importMap: { baseDir: resolve(currentDir) } },
   collections: [Users, Media, Services, Posts],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'dev-secret-change-me',
-  typescript: { outputFile: resolve(currentDir, 'payload-types.ts') },
+  // payload-types.ts is committed for SQLite (numeric ids). A MongoDB run would regenerate it with
+  // string ids, so dev skips the rewrite there.
+  typescript: { outputFile: resolve(currentDir, 'payload-types.ts'), autoGenerate: !isMongo },
   // Dev pushes the schema; nothing here self-migrates. These apps hold nothing but seed data, so
   // `prebuild` seeds — which boots Payload outside production, pushing the schema on the way and
   // giving `next build` real content to prerender. Change the seed, reseed; there is no migration.
-  db: sqliteAdapter({ client: { url: process.env.DATABASE_URI || 'file:./revalidate-sandbox.db' } }),
+  db: isMongo ? mongooseAdapter({ url: databaseURI }) : sqliteAdapter({ client: { url: databaseURI } }),
   sharp,
   plugins,
 })

@@ -9,7 +9,9 @@ description: "The three collections payload-icons registers — the SVG upload p
 - **`iconSet`** — the `name → icon` grouping collection, in a **Sets** admin group.
 - **`iconRequest`** — a hidden diagnostics collection, on by default (disable with `collections: { iconRequest: false }`).
 
-Icons accept SVG only. Every upload is sanitized before storage, so a `.svg` is safe to inline straight onto a page.
+Icons accept SVG only. Every upload is sanitized on save into `svgString` — the markup the site
+renders — so an icon is safe to inline straight onto a page. The uploaded file itself is
+[kept as the original](#the-original-file-is-kept).
 
 ## `icon`
 
@@ -21,11 +23,11 @@ frontend assets); writes are logged-in-admin only. The admin titles each doc by 
 
 <TypeTable
   type={{
-    filename: { description: "The uploaded SVG (the upload). The admin useAsTitle.", type: "upload" },
+    filename: { description: "The uploaded SVG (the upload), stored exactly as uploaded. The admin useAsTitle.", type: "upload" },
     iconPreview: { description: "Theme-aware inline preview of the sanitized SVG (edit view + list cell), inheriting the admin theme's text color so icons stay visible in dark mode.", type: "ui" },
     svgString: { description: "The cleaned, sanitized <svg>…</svg>, ready to inline. Read-only output; its list cell renders the themed preview.", type: "code" },
     optimized: { description: "Human-readable optimization report. Read-only output, shown once present.", type: "text" },
-    filesize: { description: "Updated to the optimized byte size.", type: "number" },
+    filesize: { description: "Updated to the byte size of the optimized svgString when optimization runs — not the size of the stored original file.", type: "number" },
   }}
 />
 
@@ -51,14 +53,33 @@ bundle) and:
 
 <Callout type="warn">
   Payload blocks SVG uploads by default (they're on its restricted-file-types list). This collection
-  is SVG-only and sanitizes every file before storage, so it opts in automatically via
-  `upload.allowRestrictedFileTypes`, with nothing to configure.
+  is SVG-only, uploads are admin-only by default, and the site only ever renders the sanitized
+  `svgString`, so it opts in automatically via `upload.allowRestrictedFileTypes`, with nothing to
+  configure.
 </Callout>
 
 <Callout type="info">
-  SVGs using `transform` / `clip-path` skip the geometry rewrite (it can't be applied safely) but
-  are still sanitized before storage.
+  SVGs using `transform` / `clip-path` skip the geometry rewrite (it can't be applied safely), but
+  their `svgString` is still sanitized.
 </Callout>
+
+### The original file is kept
+
+The hook writes its output to `svgString`; it never touches the upload. The file in storage —
+served at `/api/icon/file/<filename>` — is the SVG exactly as it was uploaded: original colors,
+dimensions, and geometry, **not optimized and not sanitized**.
+
+That's deliberate. If the CMS is the source of truth for your icon library, the source artwork
+has to stay retrievable — to hand to a designer, or to use somewhere other than the site.
+
+- **The site never renders it.** `<Icon>` and the admin preview inline `svgString`.
+- **Treat it as a source asset, not as markup.** Download it or open it in a design tool. Don't
+  inline its contents or embed it with `<object>` / `<iframe>` — for anything rendered, read
+  `svgString`.
+- **Payload serves it with `Content-Security-Policy: script-src 'none'`,** so opening the file URL
+  in a browser won't run a script it contains. The header comes from Payload's own file route, so
+  a storage adapter that hands out direct storage URLs bypasses it.
+- **`filesize` describes `svgString`,** so it can differ from the size of the stored file.
 
 ## `iconSet`
 

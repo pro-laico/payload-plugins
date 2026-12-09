@@ -123,10 +123,10 @@ ENABLE_SEED=true pnpm seed
 ```
 
 <Callout type="warn">
-  `payload seed` boots through Payload's `tsx`-based CLI. On some Node + database-adapter combinations
-  that loader has bugs — if it dies with `node:crypto?tsx-namespace` on Node 24, see
-  [Troubleshooting](/docs/plugins/payload-seed/troubleshooting). Use the admin button or endpoint instead
-  (they run in the app's own runtime).
+  `payload seed` boots through Payload's `tsx`-based CLI. On Payload 3.85.1 or older with Node
+  23.5+ that loader dies with `node:crypto?tsx-namespace` — upgrade Payload, and see
+  [Troubleshooting](/docs/plugins/payload-seed/troubleshooting). The admin button and endpoint are
+  unaffected (they run in the app's own runtime).
 </Callout>
 
 **Best for:** a terminal, or a pre-deploy CI step that seeds before the app serves traffic.

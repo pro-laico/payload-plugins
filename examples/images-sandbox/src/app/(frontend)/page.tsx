@@ -27,9 +27,9 @@ export default function HomePage() {
       <h2>How it works</h2>
       <p className="shell-lead" style={{ marginBottom: 12 }}>
         Seed the Sanity-style getter <strong>once</strong> with the app&apos;s Payload handle (<code>src/lib/imageFor.ts</code>) —{' '}
-        <code>createImageFor</code> takes the <code>getPayload</code> promise as-is; only <code>fetch()</code> awaits it:
+        <code>createCachedImageFor</code> takes the <code>getPayload</code> promise as-is; only <code>fetch()</code> awaits it:
       </p>
-      <pre className="shell-code">{`export const imageFor = createImageFor(getPayload({ config }))`}</pre>
+      <pre className="shell-code">{`export const imageFor = createCachedImageFor(getPayload({ config }))`}</pre>
       <p className="shell-lead" style={{ margin: '16px 0 12px' }}>
         Then anywhere on the server, chain the declared render and fetch the render-ready doc — it comes back as{' '}
         <code>{'{ id, alt, src, srcset, placeholder }'}</code>:

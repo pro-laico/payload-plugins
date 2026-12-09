@@ -104,9 +104,17 @@ import { PreviewFonts } from '@pro-laico/payload-fonts/PreviewFonts'
 </html>
 ```
 
-Because it reads per render, render it inside `<Suspense>` — a **dynamic hole** — and enable
+Because it reads per render, it declares itself **request-time** (it awaits Next's `connection()`
+before touching the database). Render it inside `<Suspense>` — a **dynamic hole** — and enable
 `cacheComponents` in `next.config` so the rest of the page still prerenders around it. Don't mark the
 whole route dynamic — the Suspense boundary is all it needs.
+
+Two consequences of being request-time:
+
+- It can't be rendered inside a `'use cache'` scope — mount it beside your cached components, not
+  within one.
+- Without `cacheComponents`, it opts the route it's on into dynamic rendering, so the selection is
+  still live rather than frozen at build.
 
 `<PreviewFonts>` is a server component. Pass it a Payload instance via the `payload` prop, e.g.
 `payload={getPayload({ config })}`.

@@ -1,6 +1,5 @@
 export type { Service } from './service'
 export type { IconDoc } from './icon-doc'
-export type { MediaImage } from './media'
 export type { RelId } from './primitives'
 export type { TeamMember } from './team-member'
 export type { Testimonial } from './testimonial'

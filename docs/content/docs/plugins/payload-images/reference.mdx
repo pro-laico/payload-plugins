@@ -242,6 +242,8 @@ access is enforced on top of both. See [Gating endpoints](../conventions#gating-
 | `imagesPlugin` | `@pro-laico/payload-images` | The Payload plugin; put `imagesPlugin()` in your config's `plugins`. |
 | `ResponsiveImage` | `@pro-laico/payload-images/components/image` | The passive responsive `<img>` component. |
 | `createImageFor` | `@pro-laico/payload-images` | Seed once with your Payload handle → `imageFor(id).aspectRatio('16:9').blur('md').fetch()` resolves the render-ready doc for `<ResponsiveImage>`. |
+| `createCachedImageFor` | `@pro-laico/payload-images/cache` | `createImageFor` with the read inside a tagged `'use cache'` scope — the getter for an app on Next.js 16 with `cacheComponents: true`. One entry per image and declared render, refreshed by the plugin's own hooks. See [With Cache Components](/docs/plugins/payload-images/rendering#with-cache-components). |
+| `IMAGES_REVALIDATE_TAG` / `imageRevalidateTag` | `@pro-laico/payload-images/cache` | The tags on those entries: `payload-images` (all of them) and `imageRevalidateTag(slug, id)` → `payload-images:<slug>:<id>` (one image) — for busting them yourself. |
 | `RESPONSIVE_IMAGE_SELECT` | `@pro-laico/payload-images` | The lean select for a render-declared read (`alt` + `src` + `aspectRatio` + `srcset` + `placeholder`) — for writing the `findByID` yourself. |
 | `getImageUrl` | `@pro-laico/payload-images/utils/urls` | Build one transform URL for an image (an id or a populated doc): OG tags, CSS backgrounds, emails. |
 | `buildSrcset` | `@pro-laico/payload-images/utils/urls` | Build a responsive `srcset` + default `src` for an image (an id or a populated doc — a doc also supplies the width cap and cache-busting token). |

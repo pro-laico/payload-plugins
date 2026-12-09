@@ -7,6 +7,7 @@ import { createPrewarmStatusEndpoint } from './endpoints/prewarm'
 import { createPresetStatusEndpoint } from './endpoints/presets'
 import { assertNoFieldCollisions, binScriptPath, mergeCollection } from './_kit'
 import { loadSharp } from './lib/transform/sharpInstance'
+import { registerImageSeedListener } from './lib/seedListener'
 import { createImagesCollection, IMAGES_SLUG } from './collections/images'
 import { resolveConstraints } from './endpoints/transform/config'
 import { resolvePrewarmOptions } from './lib/prewarm/resolveOptions'
@@ -45,6 +46,7 @@ export const imagesPlugin =
     const sourceSlug = o.collections.images.slug ?? IMAGES_SLUG
     const variantSlug = o.collections.generatedImages.slug ?? GENERATED_IMAGES_SLUG
     const profilesSlug = o.collections.renderProfiles.slug ?? IMAGE_RENDER_PROFILES_SLUG
+    registerImageSeedListener(sourceSlug)
     const basePath = '/img'
     const purgePath = `${basePath}/purge`
     const prewarmPath = `${basePath}/prewarm`

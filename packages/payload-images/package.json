@@ -32,6 +32,11 @@
         "import": "./dist/index.js",
         "default": "./dist/index.js"
       },
+      "./cache": {
+        "types": "./dist/cache/index.d.ts",
+        "import": "./dist/cache/index.js",
+        "default": "./dist/cache/index.js"
+      },
       "./components/image": {
         "types": "./dist/components/image.d.ts",
         "import": "./dist/components/image.js",
@@ -62,6 +67,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./cache": {
+      "types": "./dist/cache/index.d.ts",
+      "import": "./src/cache/index.ts",
+      "default": "./src/cache/index.ts"
+    },
     "./components/image": {
       "types": "./dist/components/image.d.ts",
       "import": "./src/components/image.tsx",
@@ -84,7 +94,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "scripts": {
     "build": "pnpm clean && pnpm build:types && pnpm build:swc",

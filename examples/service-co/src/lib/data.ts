@@ -1,9 +1,8 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 import { createCacheHelpers } from '@pro-laico/payload-revalidate/cache'
-import { type ImageRenderContext, RESPONSIVE_IMAGE_SELECT } from '@pro-laico/payload-images'
 
-import type { IconDoc, MediaImage, MuxVideoDoc, Project, RelId, Service, SiteSettings, TeamMember, Testimonial } from '@/types'
+import type { IconDoc, MuxVideoDoc, Project, RelId, Service, SiteSettings, TeamMember, Testimonial } from '@/types'
 import type { Project as ProjectDoc, Service as ServiceDoc, SiteSetting, Team, Testimonial as TestimonialDoc } from '@/payload-types'
 
 import 'server-only'
@@ -158,26 +157,6 @@ export const getTestimonial = async (id: string | number): Promise<Testimonial |
   const payload = await db
   const doc = await payload.findByID({ collection: 'testimonials', id, depth: 0, disableErrors: true })
   return cacheDoc(doc && toTestimonial(doc), 'testimonials', { label: 'testimonial-by-id' })
-}
-
-/** The cached variant of the image read the `<Image>` component does directly — the payload-images
- *  doc as an ordinary id-keyed entry, so an alt/focal edit busts `images:{id}` and exactly this
- *  entry re-materializes (with fresh `v=` tokens baked into the srcset, so the derived binary
- *  variants refresh too). The render context (`{ image, blur }`) declares what's being rendered,
- *  so `src`/`srcset`/`placeholder` arrive finished for it; 'use cache' keys on the args,
- *  giving each (id, render) its own entry — all tagged `images:{id}`, busted together. */
-export const getImage = async (id: string | number, render?: ImageRenderContext): Promise<MediaImage | null> => {
-  'use cache'
-  const payload = await db
-  const doc = await payload.findByID({
-    collection: 'images',
-    id,
-    depth: 0,
-    select: RESPONSIVE_IMAGE_SELECT,
-    context: { ...render },
-    disableErrors: true,
-  })
-  return cacheDoc(doc, 'images', { label: 'image-by-id' })
 }
 
 /** A payload-icons doc by id — service cards render the related icon's `svgString` from this

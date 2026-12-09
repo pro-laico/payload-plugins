@@ -1,3 +1,5 @@
+import { connection } from 'next/server'
+
 import type { PreviewFontsProps } from '../types'
 import { readFontsMarker } from '../lib/marker'
 import { resolveFontFamilies } from '../lib/families'
@@ -11,7 +13,11 @@ import { buildFontFaceCss, getActiveFontFaces } from '../lib/activeFonts'
  *
  * The default serving path is baked and uniform (`extractFonts` on `<html>`, produced by
  * `payload fonts:download`). This is deliberately separate: it does its own thing, wherever you put
- * it, and stays out of the main render path. */
+ * it, and stays out of the main render path.
+ *
+ * Being a live read, it is request-time by declaration: it awaits `connection()` before touching
+ * the database, so under Cache Components it is a dynamic hole — mount it inside `<Suspense>` and
+ * the shell around it still prerenders. It cannot be rendered inside a `'use cache'` scope. */
 export async function PreviewFonts({
   payload,
   cssVarPrefix,
@@ -19,6 +25,12 @@ export async function PreviewFonts({
   optimizedSlug,
   families,
 }: PreviewFontsProps): Promise<React.ReactElement | null> {
+  // Says "this needs a real request" before the read does. Left implicit, a networked database
+  // driver reads the clock before its first byte of IO and Next fails the prerender on it. Outside
+  // the try on purpose: during a prerender this never resolves, and Next ends the static pass by
+  // rejecting it — a rejection the catch below would swallow and report as a failed font load.
+  await connection()
+
   let css = ''
   try {
     const instance = await payload

@@ -7,6 +7,53 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+Cache Components apps now build on MongoDB. A bare render-time read through the MongoDB driver
+touches the clock before its first IO, which Next rejects during a prerender — a local SQLite
+file never showed it. payload-images gains a cached getter that invalidates itself,
+and `<PreviewFonts>` declares itself request-time.
+
+### Added
+
+- **payload-images: `createCachedImageFor`, from the new `@pro-laico/payload-images/cache`
+  entry.** The same `imageFor(id)…fetch()` chain as `createImageFor`, with the read inside a
+  `'use cache'` scope — one entry per image and declared render, so `fetch()` can be awaited
+  straight from a Server Component and the page still prerenders. Entries are tagged
+  `payload-images` and `payload-images:<slug>:<id>` (exported as `IMAGES_REVALIDATE_TAG` /
+  `imageRevalidateTag`), and the plugin busts them itself: saving or deleting an image expires
+  its tag, and a payload-seed run that touched the images collection flushes them all once.
+  Writes carrying `context.disableRevalidate` skip the per-image bust. Needs Next.js 16 with
+  `cacheComponents: true`; `createImageFor` is unchanged.
+- **examples: every example runs on MongoDB when `DATABASE_URI` is a `mongodb://` URL.** SQLite
+  stays the default, and is what CI and the tests run on.
+
+### Changed
+
+- **payload-fonts: `<PreviewFonts>` awaits Next's `connection()` before reading the database.**
+  It was always meant to be a per-request read; now it says so, which is what lets a Cache
+  Components page prerender around it. It must sit inside `<Suspense>` (as the docs already
+  showed) and can't be rendered inside a `'use cache'` scope. Without `cacheComponents` it now
+  opts its route into dynamic rendering instead of being frozen at build.
+- **payload-icons docs: the stored file is the original upload, and the docs now say so.** They
+  claimed every upload was sanitized before storage; only `svgString` — what the site renders —
+  is. The original is kept on purpose, so the source artwork stays retrievable from the CMS.
+- **examples: images-sandbox and service-co fetch through `createCachedImageFor`.** service-co's
+  hand-rolled cached image read, its `ImageFor` / `ImageCompare` components, and the
+  `/dev/compare` page are gone.
+
+### Fixed
+
+- **payload-fonts: saving a font from a running Next server no longer skips optimization under
+  pnpm's isolated linker** (`Cannot find package 'subset-font'`). This revises the 0.8.4 change
+  that put `turbopackIgnore`/`webpackIgnore` on the `fontkit` and `subset-font` imports: an
+  ignored import resolves from the app's `.next` output, where a dependency of the plugin is only
+  reachable in a hoisted install, so under pnpm the font saved with no optimized files. The
+  ignored import is still tried first, and a plain import — linked through the app's
+  `serverExternalPackages` — now takes over when it can't resolve. CLI seeds were never
+  affected. A package the server can't resolve is now also reported as what it is — the loud
+  "subsetter failed to LOAD" error — instead of only "the file may be corrupt". fonts-sandbox
+  gains a test that boots a real Next server and saves fonts through it, which is the only place
+  this shows up.
+
 ## [0.8.5] - 2026-08-14
 
 ### Changed

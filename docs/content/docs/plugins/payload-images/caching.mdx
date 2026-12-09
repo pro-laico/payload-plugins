@@ -204,12 +204,46 @@ by the hooks. Fallback stand-ins follow the same discipline: `no-store` means th
 cached anywhere, so the accurate image takes over on the very next request.
 
 <Callout type="warn">
-  **Image URLs self-bust; your page cache doesn't.** A cached page keeps serving the old URL until
-  you revalidate that route — exactly as it would for any Payload content.
+  **Image URLs self-bust; a cached page doesn't know that on its own.** A page that cached the old
+  URL (or the old `alt`) keeps serving it until the read it rendered from is revalidated — exactly
+  as it would for any Payload content.
 </Callout>
 
-With [`@pro-laico/payload-revalidate`](/docs/plugins/payload-revalidate) installed that's
-automatic and atomic: fetch the image doc through an id-keyed getter and render from it —
+### Cached reads: `createCachedImageFor`
+
+Fetch through [`createCachedImageFor`](/docs/plugins/payload-images/rendering#with-cache-components)
+and that's handled too. Each read is a `'use cache'` entry tagged for its image, and the plugin's
+own hooks expire the tag:
+
+| Tag | Covers | Busted when |
+| --- | --- | --- |
+| `payload-images:<slug>:<id>` | Every cached render of one image | That image is saved (file, focal point, `alt`, anything) or deleted. |
+| `payload-images` | Every cached image read | A [`@pro-laico/payload-seed`](/docs/plugins/payload-seed) run that touched the images collection finishes. |
+
+A page or component that rendered the image inherits the tag, so it re-renders with the fresh doc
+on the very next request (with a new `v=` token when the file or focal point changed) — no
+`revalidatePath`, no hook to write.
+
+- **Bulk writes stay quiet.** A write carrying `context.disableRevalidate` (seeds, and
+  `images:backfill`'s metadata-only stamps) skips the per-image bust; a seed's end-of-run flush
+  covers it once.
+- **A bust needs a Next request.** The hooks call Next's cache API, which only works inside a
+  Next request scope. A write from a CLI script (a CLI seed included) or another process changes
+  the database but busts nothing — do it yourself from a route handler or Server Action:
+
+```ts
+import { revalidateTag } from 'next/cache'
+import { IMAGES_REVALIDATE_TAG, imageRevalidateTag } from '@pro-laico/payload-images/cache'
+
+revalidateTag(imageRevalidateTag('images', id), { expire: 0 }) // one image
+revalidateTag(IMAGES_REVALIDATE_TAG, { expire: 0 }) // all of them
+```
+
+### Your own getter
+
+Writing the `findByID` yourself instead? With
+[`@pro-laico/payload-revalidate`](/docs/plugins/payload-revalidate) installed, fetch the image doc
+through an id-keyed getter and render from it —
 
 ```ts
 import config from '@payload-config'

@@ -20,8 +20,8 @@ allowBuilds:
 # `?namespace=…` onto `node:` builtins under Node 23.5+'s sync module hooks, so every custom
 # `payload <bin>` died with ENOENT node:crypto. payload 3.85.2 fixed it upstream — bin.js now nulls
 # `module.registerHooks` so tsx falls back to its async register() path (payloadcms/payload#16949).
-# Verified on Node 24.12 with tsx 4.22.4 unpinned: `payload seed` and `payload fonts:download` both
-# work. Dropped. If it ever returns, `payload --use-swc <bin>` and `--disable-transpile` are escape
+# Verified on Node 24.12 with tsx 4.22.4 unpinned, and again on Node 26.14 with payload 3.86.0:
+# `payload seed` and `payload fonts:download` both work. Dropped. If it ever returns, `payload --use-swc <bin>` and `--disable-transpile` are escape
 # hatches — but the real fix is payload >= 3.85.2.)
 # next 16 optionally pulls sharp 0.34, which pnpm hoists — so payload's SharpDependency types
 # resolved 0.34's Sharp/Metadata while apps import 0.35 (FormatEnum gained 'vips' → incompatible,
