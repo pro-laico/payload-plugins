@@ -7,6 +7,8 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-09
+
 Cache Components apps now build on MongoDB. A bare render-time read through the MongoDB driver
 touches the clock before its first IO, which Next rejects during a prerender — a local SQLite
 file never showed it. payload-images gains a cached getter that invalidates itself,
