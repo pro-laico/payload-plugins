@@ -7,6 +7,10 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-12-10
+
+Every package's public API now shows a short explanation and a usage example on hover.
+
 ## [0.8.6] - 2026-12-09
 
 Cache Components apps now build on MongoDB. A bare render-time read through the MongoDB driver
