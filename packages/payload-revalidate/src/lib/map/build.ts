@@ -6,6 +6,7 @@ import { isRevalidateMarker } from '../marker'
 import { resolveCollectionSettings, resolveOptions } from '../../options'
 import type { RevalidateInspection, RevalidatePluginOptions } from '../../types'
 
+/** A config to build the static map from — a sanitized Payload config, or a hand-built subset. */
 export interface MapConfigSource {
   collections?: CollectionConfig[]
   globals?: GlobalConfig[]
@@ -13,6 +14,14 @@ export interface MapConfigSource {
   custom?: Record<string, unknown>
 }
 
+/** Build the static dependency map from config alone — no running site, so `reads`, `events` and
+ * `getters` are empty. Uses the plugin options from the config's marker unless `optionsOverride` is
+ * given. This is what `payload revalidate-map` runs; use it for custom CI checks.
+ *
+ * @example
+ * const inspection = buildStaticInspection(await config)
+ * console.log(renderRevalidateMap(inspection))
+ */
 export function buildStaticInspection(config: MapConfigSource, optionsOverride?: RevalidatePluginOptions): RevalidateInspection {
   const rawMarker = config.custom?.payloadRevalidate
   const marker = isRevalidateMarker(rawMarker) ? rawMarker : undefined

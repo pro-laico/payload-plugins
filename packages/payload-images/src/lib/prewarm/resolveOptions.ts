@@ -9,6 +9,7 @@ import type {
   TransformConstraints,
 } from '../../types'
 
+/** Slug of the prewarm Payload Jobs task — for queueing or running the job yourself. */
 export const PREWARM_TASK_SLUG = 'imagesPrewarm'
 
 // Pages serve DECLARED crops, not the upload's native ratio — so the default warm is a seed, not a

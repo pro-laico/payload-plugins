@@ -4,6 +4,7 @@ import type { CollectionOption, EndpointAccess, GlobalOption } from '../../_kit'
 import type { Charset } from '../subset/charset'
 import type { FontFamilyConfig } from '../families/families'
 
+/** Per-endpoint gates for the plugin's HTTP endpoints (`options.access`). */
 export interface FontsAccessOptions {
   /** Who may call the export endpoint (`GET /fonts/export`). Defaults to the `PAYLOAD_SECRET`
    * bearer-token check: this endpoint is called by headless builds with no user session, so the
@@ -12,11 +13,14 @@ export interface FontsAccessOptions {
   export?: EndpointAccess
 }
 
+/** The plugin's own knobs (`options`): subsetting charset, font slots, and endpoint gates. */
 export interface FontsOptions {
-  /** Characters the subsetter keeps in the served files. Default `'latin'`. */
+  /** Characters the subsetter keeps in the served files: `'latin'` (ASCII + Latin-1 + common
+   * punctuation), `'latin-ext'`, or an explicit string of characters. Default `'latin'`. */
   charset?: Charset
   /** The font slots. Replaces the sans/serif/mono/display defaults wholesale — spread
-   * `DEFAULT_FONT_FAMILIES` to keep them.
+   * `DEFAULT_FONT_FAMILIES` to keep them. Changing it on an existing database strands the dropped
+   * families' `fontSet` selections and `font` docs.
    *
    * - `key`
    * - `label`
@@ -28,6 +32,7 @@ export interface FontsOptions {
   access?: FontsAccessOptions
 }
 
+/** The `fontsPlugin(options?)` argument. Every key is optional; `fontsPlugin()` is a complete setup. */
 export interface FontsPluginOptions {
   /** Register nothing when false — no collections, global, or endpoint. Default `true`. */
   enabled?: boolean
@@ -50,7 +55,8 @@ export interface FontsPluginOptions {
    *
    * - `fontSet` */
   globals?: {
-    /** The `fontSet` global — the active typeface per family; `false` skips it. */
+    /** The `fontSet` global — the active typeface per family; `false` skips it (the export endpoint
+     * and `<PreviewFonts>` then have nothing to resolve). */
     fontSet?: false | GlobalOption
   }
   /** This plugin's own knobs.

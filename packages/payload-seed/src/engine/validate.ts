@@ -2,6 +2,9 @@ import { isRef } from '../refs'
 import type { ValidateArgs } from '../types'
 import { collectTokens, docNodeId } from './tokens'
 
+/** Thrown before anything is written when the seed data is invalid (unresolved `ref`, duplicate
+ * `_key`, unknown field or slug, misplaced `_file`, a required ref to a skipped definition). All issues are collected on `issues` — the same
+ * list `POST /api/seed` returns in its `400` body. */
 export class SeedValidationError extends Error {
   constructor(public issues: string[]) {
     super(`[payload-seed] seed data failed validation:\n${issues.map((i) => `  - ${i}`).join('\n')}`)
@@ -9,6 +12,8 @@ export class SeedValidationError extends Error {
   }
 }
 
+/** Thrown when the seed fails mid-run — creating a doc, setting a cycle-deferred field, or updating a
+ * global; `detail` names the step and the underlying reason. */
 export class SeedRunError extends Error {
   constructor(public detail: string) {
     super(`[payload-seed] seed run failed while ${detail}`)

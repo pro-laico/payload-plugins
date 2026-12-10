@@ -20,6 +20,18 @@ interface ReadCtx {
   advise: boolean
 }
 
+/**
+ * Seed once with your Payload handle (or its promise) and get back cached finders that fetch
+ * AND tag in one call inside `'use cache'` getters, plus the low-level primitives and manual busters.
+ * Finders never accept `user` / `req` — a cache entry is shared across requesters.
+ *
+ * @example
+ * import config from '@payload-config'
+ * import { getPayload } from 'payload'
+ * import { createCacheHelpers } from '@pro-laico/payload-revalidate/cache'
+ *
+ * export const { findDoc, findDocByID, findGlobal, findIds } = createCacheHelpers(getPayload({ config }))
+ */
 export const createCacheHelpers = (handle: Payload | Promise<Payload>): CacheHelpers => {
   const ctx = async (): Promise<ReadCtx> => {
     const payload = await handle

@@ -14,12 +14,30 @@ import { createFontOptimizedCollection, FONT_OPTIMIZED_SLUG } from './collection
 const PLUGIN = 'payload-fonts'
 
 /** Self-hosted fonts editors control: upload a typeface, it's subsetted on save and served
- * through `next/font/local`.
+ * through `next/font/local`. Zero-config: registers the `font`, `fontOriginal` and `fontOptimized`
+ * collections, the `fontSet` global, the `GET /api/fonts/export` endpoint and the
+ * `payload fonts:download` bin. In Next.js, add `serverExternalPackages: ['subset-font',
+ * 'harfbuzzjs', 'fontkit']` to `next.config` or uploads won't be subsetted.
  *
  * - `enabled`
  * - `collections`
  * - `globals`
  * - `options`
+ *
+ * @example
+ * // payload.config.ts
+ * import { fontsPlugin, DEFAULT_FONT_FAMILIES } from '@pro-laico/payload-fonts'
+ *
+ * export default buildConfig({
+ *   plugins: [
+ *     fontsPlugin({
+ *       options: {
+ *         charset: 'latin-ext',
+ *         families: [...DEFAULT_FONT_FAMILIES, { key: 'brand', fallback: 'Georgia, serif' }],
+ *       },
+ *     }),
+ *   ],
+ * })
  */
 export const fontsPlugin =
   (opts: FontsPluginOptions = {}): Plugin =>

@@ -82,6 +82,15 @@ export async function ingestMuxAsset(mux: Mux, source: MuxSource, opts: IngestMu
   return asset
 }
 
+/** Create a `mux-video` doc server-side from a local file path or an `http(s)` URL, for seeding,
+ * imports and migrations. The collection's `beforeValidate` hook uploads the source to Mux and
+ * waits for the asset to be ready (up to ~2 minutes) before the doc is saved; it throws if the
+ * upload fails or the asset never becomes ready. Local files stream from disk.
+ *
+ * @example
+ * const { id } = await ingestMuxVideo(payload, { source: './media/intro.mp4', title: 'Intro' })
+ * await ingestMuxVideo(payload, { source: 'https://example.com/intro.mp4', title: 'Intro', posterTimestamp: 12.5 })
+ */
 export async function ingestMuxVideo(payload: Payload, opts: IngestMuxVideoOptions): Promise<{ id: string | number }> {
   // The marker carries the slug the plugin actually registered, so a renamed collection needs no
   // `opts.collection` here — the literal is only the floor for a config the plugin never saw.

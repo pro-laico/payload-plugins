@@ -1,7 +1,5 @@
 export { default, fontsPlugin } from './plugin'
 
-// The typed view of `config.custom.payloadFonts` — the supported way to discover the slugs the
-// plugin registered, which follow `collections.<name>.slug`.
 export { readFontsMarker } from './lib/marker'
 export type { PayloadFontsMarker } from './types'
 

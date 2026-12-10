@@ -31,9 +31,30 @@ const withAutoRun = (existing: JobsCfg['autoRun'], cron: string, queue: string, 
 /** On-demand image optimization: upload a picture once, then ask for any size, crop, or
  * format by URL. Variants generate on first request and are cached.
  *
+ * Registers the `images` upload collection (stores only the original), the hidden
+ * `generated-images` variant cache, and the transform endpoint at `/api/img/:id`. Prewarming is
+ * on by default, which also registers the `image-render-profiles` collection and the
+ * `imagesPrewarm` jobs task; pass `options: { prewarm: false }` to opt out.
+ *
  * - `enabled`
  * - `collections`
  * - `options`
+ *
+ * @example
+ * // payload.config.ts
+ * import { imagesPlugin } from '@pro-laico/payload-images'
+ *
+ * export default buildConfig({
+ *   plugins: [
+ *     imagesPlugin({
+ *       collections: { images: { slug: 'media' } },
+ *       options: {
+ *         transform: { preferAvif: true },
+ *         prewarm: { strategy: { seeds: [{ aspectRatio: '16:9', quality: 80 }] } },
+ *       },
+ *     }),
+ *   ],
+ * })
  */
 export const imagesPlugin =
   (opts: ImagesPluginOptions = {}): Plugin =>

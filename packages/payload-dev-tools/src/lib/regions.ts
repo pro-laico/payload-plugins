@@ -62,7 +62,16 @@ export const DEFAULT_REGIONS: DevRegion[] = ['DE', 'FR', 'GB', 'CH', 'US', 'US-C
 })
 
 /** Resolve a country (or subdivision) code to its regime. `regions` — the plugin's configured list —
- * wins over the built-in table, so an app can correct or extend an entry without a fork. */
+ * wins over the built-in table, so an app can correct or extend an entry without a fork.
+ *
+ * Pure and framework-free (no cookies, no dev override), so it works in middleware and edge routes.
+ * Codes are case-insensitive and `US_CA` normalizes to `US-CA`; an unknown code returns `undefined`.
+ *
+ * @example
+ * import { regionFor } from '@pro-laico/payload-dev-tools'
+ *
+ * const region = regionFor(country) ?? regionFor('DE') // unknown → treat as GDPR
+ */
 export const regionFor = (code: string | null | undefined, regions: DevRegion[] = []): DevRegion | undefined => {
   if (!code) return undefined
   const normalized = normalize(code)

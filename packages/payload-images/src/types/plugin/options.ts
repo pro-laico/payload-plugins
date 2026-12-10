@@ -7,18 +7,25 @@ import type { TransformEndpointConfig } from '../transform/transformEndpoint'
 
 /** The images collection's own knobs — everything about the managed upload collection itself. */
 export interface ImagesCollectionOptions {
-  /** The focal-point picker, preset manager, and variants panel. `false` leaves a clean upload
-   * collection, and the import map isn't needed. */
-  focalUI?: false | { previewRatios?: string[] }
+  /** The focal-point picker, preset manager, and variants panel. On by default; `false` leaves a
+   * clean upload collection, and the import map isn't needed. */
+  focalUI?:
+    | false
+    | {
+        /** Aspect ratios shown as preview tiles (default `['16:9', '9:16', '1:1', '4:3', '3:2', '21:9']`). */
+        previewRatios?: string[]
+      }
   /** Payload's native folder organization on the managed collection, so editors can organize a
    * large library. On by default — a managed image library without organization is the wrong default. */
   folders?: boolean
   /** Defaults to whether the app configures localization — a localized site localizes its alt text.
    * Flipping this on an existing collection is a data migration; set it explicitly to opt out. */
   localizeAlt?: boolean
-  /** Accepted upload MIME types. */
+  /** Accepted upload MIME types. Defaults to the raster formats the transform pipeline can process
+   * (`image/avif`, `image/webp`, `image/jpeg`, `image/png`); non-raster uploads are served as-is. */
   mimeTypes?: string[]
-  /** Max accepted upload size in bytes. */
+  /** Cap the stored original's longest edge, in pixels, applied once on upload. Off by default —
+   * the original is kept untouched; set it only to bound storage. */
   maxOriginalSize?: number
 }
 
@@ -54,9 +61,12 @@ export interface ImagesOptions {
    * - `formats`
    * - `maxVariantsPerImage` */
   prewarm?: false | PrewarmOptions
-  /** Widths for generated `srcset`s — a step size (default `50`), or an explicit ladder of widths. */
+  /** Widths for generated `srcset`s — a step size (default `50`), or an explicit ladder of widths.
+   * Also the endpoint's snap grid, so freeform requests land on the same widths. */
   pixelStep?: number | number[]
-  /** Named render specs, guaranteed to exist and exempt from `variantLimit`.
+  /** Named render specs, guaranteed to exist and exempt from `variantLimit`. Editors toggle them onto
+   * an image by name, they're pre-generated on upload, and served at `/api/img/:id?preset=<name>`.
+   * Merged over the built-in `og` (1200×630 jpeg) and `thumbnail` (160×160 webp) templates.
    *
    * - `width`
    * - `height`
@@ -65,7 +75,8 @@ export interface ImagesOptions {
    * - `quality`
    * - `format` */
   presetTemplates?: Record<string, PresetSpec>
-  /** Max cached variants per image before new sizes are served from a nearby one instead. */
+  /** Max cached variants per image before new sizes are served from a nearby one instead
+   * (default `200`). Presets don't count toward it. */
   variantLimit?: number
   /** Per-endpoint gates.
    *
@@ -74,6 +85,7 @@ export interface ImagesOptions {
   access?: ImagesAccessOptions
 }
 
+/** Options for `imagesPlugin()`. Every key is optional — `imagesPlugin()` is a complete setup. */
 export interface ImagesPluginOptions {
   /** Register nothing when false — no collections, endpoints, or hooks. Default `true`. */
   enabled?: boolean

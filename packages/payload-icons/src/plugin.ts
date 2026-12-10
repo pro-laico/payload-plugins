@@ -25,9 +25,25 @@ const register = <O>(key: string, base: CollectionConfig, opt: CollectionOption<
 /** Your own icon set in Payload: upload an `.svg` and it's optimized, sanitized, and themed to
  * `currentColor` on save, then rendered by `<Icon name="…">`.
  *
+ * Zero-config: registers the `icon` upload collection, the `iconSet` collection (the active set is
+ * what `<Icon>` resolves names through), and the `iconRequest` collection that records runtime
+ * misses. Rename a collection with `collections.<name>.slug`; pass `false` to skip `iconSet` or
+ * `iconRequest`.
+ *
  * - `enabled`
  * - `collections`
  * - `options`
+ *
+ * @example
+ * // payload.config.ts
+ * plugins: [
+ *   iconsPlugin({
+ *     collections: {
+ *       icon: { overrides: { admin: { group: 'Branding' } } },
+ *       iconSet: { options: { iconRowFields: [{ name: 'aliases', type: 'text', hasMany: true }] } },
+ *     },
+ *   }),
+ * ]
  */
 export const iconsPlugin =
   (opts: IconsPluginOptions = {}): Plugin =>

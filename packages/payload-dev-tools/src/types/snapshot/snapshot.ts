@@ -1,10 +1,13 @@
 import type { DevRegion } from '../region'
 import type { EnvSnapshot } from './env'
 
+/** One collection's doc count in the snapshot; `count` is `null` if counting failed. */
 export type CollectionCount = { slug: string; count: number | null }
 
+/** The snapshot's payload-mux panel: video totals and whether Mux credentials are set. */
 export type MuxSnapshot = { slug: string; credentialed: boolean; total: number | null; ready: number | null }
 
+/** The snapshot's payload-seed panel: whether seeding is enabled, its definitions, and per-slug doc counts. */
 export type SeedSnapshot = {
   enabled: boolean
   endpoint: string
@@ -14,6 +17,7 @@ export type SeedSnapshot = {
   seeded: boolean
 }
 
+/** The snapshot's payload-icons panel: icon count, the active set, and icons requested but missing. */
 export type IconsSnapshot = {
   iconSlug: string
   iconSetSlug: string | null
@@ -22,6 +26,7 @@ export type IconsSnapshot = {
   misses: { name: string; count: number; lastRequestedAt: string | null }[]
 }
 
+/** The snapshot's payload-fonts panel: family slots and which font fills each. */
 export type FontsSnapshot = {
   fontSlug: string
   fontSetSlug: string | null
@@ -32,6 +37,7 @@ export type FontsSnapshot = {
   exportPath: string
 }
 
+/** The snapshot's payload-images panel: source/variant collections, counts, and the serving base path. */
 export type ImagesSnapshot = {
   sourceSlug: string
   variantSlug: string | null
@@ -49,6 +55,8 @@ export type RevalidateSnapshot = {
   events: number
 }
 
+/** The `GET /api/dev` response: environment, installed plugins, and per-collection counts. Each plugin
+ * panel (`seed`, `images`, `icons`, `fonts`, `mux`, `revalidate`) is `null` when that plugin isn't installed. */
 export type DevSnapshot = {
   generatedAt: string
   env: EnvSnapshot

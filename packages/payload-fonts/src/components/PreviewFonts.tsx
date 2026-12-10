@@ -17,7 +17,20 @@ import { buildFontFaceCss, getActiveFontFaces } from '../lib/activeFonts'
  *
  * Being a live read, it is request-time by declaration: it awaits `connection()` before touching
  * the database, so under Cache Components it is a dynamic hole — mount it inside `<Suspense>` and
- * the shell around it still prerenders. It cannot be rendered inside a `'use cache'` scope. */
+ * the shell around it still prerenders. It cannot be rendered inside a `'use cache'` scope.
+ *
+ * @example
+ * import config from '@payload-config'
+ * import { getPayload } from 'payload'
+ * import { Suspense } from 'react'
+ * import { PreviewFonts } from '@pro-laico/payload-fonts/PreviewFonts'
+ *
+ * <head>
+ *   <Suspense fallback={null}>
+ *     <PreviewFonts payload={getPayload({ config })} />
+ *   </Suspense>
+ * </head>
+ */
 export async function PreviewFonts({
   payload,
   cssVarPrefix,

@@ -14,13 +14,17 @@ export interface DevRegion {
   code: string
   label: string
   regime: PrivacyRegime
+  /** The field to branch your consent UI on. */
   consent: ConsentModel
 }
 
 /** `resolveDevRegion`'s argument. `region` is the real location your app worked out (a geo header,
  * usually); the override only ever replaces it in development. */
 export interface ResolveDevRegionOptions {
+  /** The visitor's real country/subdivision code, e.g. the `x-vercel-ip-country` header. */
   region?: string | null
+  /** Extra or corrected regions; they win over the built-in table. */
   regions?: DevRegion[]
+  /** Override the dev gate. Default: `NODE_ENV === 'development'`; can never turn on in production. */
   enabled?: boolean
 }

@@ -78,6 +78,17 @@ const readCachedIconSet = async (key: string, draft: boolean): Promise<IconSetMa
   return readIconSet(await handle, draft)
 }
 
+/** Resolve one icon name to its SVG markup through the active icon set, or `undefined` when the
+ * name isn't in it. Server-only: one `'use cache'` read (`cacheLife('max')`, tagged
+ * `payload-icons`) serves the whole set, so calling it many times per page is cheap. Reads the
+ * published set unless `draft` is `true`. Use it to render an icon in your own markup; `<Icon>` is
+ * built on it.
+ *
+ * @example
+ * const svg = await getIconSvg(getPayload({ config }), 'arrow-right')
+ * if (!svg) return null
+ * return <svg {...extractSvgProps(svg)} className="size-6" dangerouslySetInnerHTML={{ __html: extractSvgContent(svg) }} />
+ */
 export const getIconSvg = async (payload: Payload | Promise<Payload>, name: string, draft = false): Promise<string | undefined> => {
   const resolved = await payload
   const key = iconSetSlugOf(resolved.config)
@@ -87,6 +98,14 @@ export const getIconSvg = async (payload: Payload | Promise<Payload>, name: stri
 
 const warnedMisses = new Set<string>()
 
+/** Log a one-time `console.warn` explaining why an icon name didn't resolve (name not in the set,
+ * set only a draft, or no active set). No-op in production and after the first warning per name.
+ * `<Icon>` calls it on a miss; call it yourself when rendering with `getIconSvg`.
+ *
+ * @example
+ * const svg = await getIconSvg(payload, name)
+ * if (!svg) void warnIconMissDev(payload, name)
+ */
 export const warnIconMissDev = async (handle: Payload | Promise<Payload>, name: string, draft = false): Promise<void> => {
   if (process.env.NODE_ENV === 'production' || warnedMisses.has(name)) return
   warnedMisses.add(name)

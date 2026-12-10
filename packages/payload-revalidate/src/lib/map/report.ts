@@ -23,6 +23,12 @@ const edgePhrase = (edges: ReferenceEdge[], nameKey: 'from' | 'to'): string[] =>
         `${code(name)} via ${es.map((e) => code(e.via === '' ? '(root)' : e.via)).join(', ')} (${[...new Set(es.map((e) => e.kind))].join('/')})`,
     )
 
+/** Render an inspection as the human-readable revalidation-map report (markdown text): tag
+ * vocabulary, what each collection's writes bust, rules, and — when observing — live reads/events.
+ *
+ * @example
+ * writeFileSync('revalidate-map.md', renderRevalidateMap(buildStaticInspection(config)))
+ */
 export function renderRevalidateMap(inspection: RevalidateInspection, opts: RenderMapOptions = {}): string {
   const { graph, prefix, observing, rules, settings, reads, events } = inspection
   const lines: string[] = []

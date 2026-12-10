@@ -8,6 +8,19 @@ import type { ChromeSlot, ResolveDevChromeOptions, Test } from '../types'
 
 export const chromeTestsFor = (tests: Test[], slot: ChromeSlot): Test[] => tests.filter((t) => t.kind === slot)
 
+/**
+ * The chrome-swap seam: returns your real `header` / `footer`, or — in development, when a `header`
+ * / `footer` test version is selected in the toolbar — that version instead, on every route. Reads
+ * `cookies()`, so call it from a server layout. Outside development it returns what you passed in
+ * before touching cookies; a variant that throws falls back to the real chrome.
+ *
+ * @example
+ * const { header, footer } = await resolveDevChrome({
+ *   tests: devTests,
+ *   header: <SiteHeader />,
+ *   footer: <SiteFooter />,
+ * })
+ */
 export async function resolveDevChrome({
   tests,
   header,

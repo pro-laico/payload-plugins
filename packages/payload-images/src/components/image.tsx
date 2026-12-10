@@ -13,6 +13,16 @@ const CSS_OBJECT_FIT: Record<Fit, NonNullable<CSSProperties['objectFit']>> = {
   outside: 'cover',
 }
 
+/** A passive `<img>` that paints a doc from `imageFor` (or a `RESPONSIVE_IMAGE_SELECT` read): its
+ * `src`/`srcset`, the declared crop as a CSS `aspect-ratio` box, and the placeholder as an inline
+ * background. Fetches nothing and ships no client JS. Renders `null` when `src` or `srcset` is
+ * missing. Set `sizes` to how big the image actually renders (default `100vw`).
+ *
+ * @example
+ * const img = await imageFor(id).aspectRatio('16:9').blur('md').fetch()
+ * if (!img) return null
+ * return <ResponsiveImage {...img} sizes="(max-width: 768px) 100vw, 50vw" className="rounded-xl" />
+ */
 export const ResponsiveImage = (props: ResponsiveImageProps): ReactElement | null => {
   const {
     alt,

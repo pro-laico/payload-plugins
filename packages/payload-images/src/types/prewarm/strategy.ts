@@ -43,8 +43,10 @@ export interface PrewarmStrategyConfig {
   queue?: string
 }
 
+/** `prewarm.strategy`: `'default'` (same as `{}`), or a {@link PrewarmStrategyConfig}. */
 export type PrewarmStrategy = 'default' | PrewarmStrategyConfig
 
+/** A {@link PrewarmStrategyConfig} with every default applied — what the marker and the task see. */
 export interface ResolvedPrewarmStrategy {
   widths: PrewarmWidths
   builtIns: boolean

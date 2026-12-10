@@ -5,6 +5,7 @@ import { asSlug } from '../_kit'
 import { IMAGE_MIME_TYPES } from '../lib/transform/params'
 import type { CreateGeneratedImagesOptions } from '../types'
 
+/** Default slug of the hidden variant-cache collection (before any `collections.generatedImages.slug` rename). */
 export const GENERATED_IMAGES_SLUG = 'generated-images'
 
 export const createGeneratedImagesCollection = (opts: CreateGeneratedImagesOptions = {}): CollectionConfig => {

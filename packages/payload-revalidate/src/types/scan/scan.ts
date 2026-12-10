@@ -7,6 +7,7 @@ export interface ScannedCall {
   line: number
 }
 
+/** A `cacheDoc` / `cacheIds` / `cacheGlobal` call found by scanning your source, with its file. */
 export interface ScannedGetter extends ScannedCall {
   file: string
 }

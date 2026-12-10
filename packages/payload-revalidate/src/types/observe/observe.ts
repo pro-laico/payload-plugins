@@ -1,3 +1,4 @@
+/** One distinct cached read observed while `observe` is on, with the tags it carried. */
 export interface ObservedRead {
   kind: 'doc' | 'ids' | 'global'
   collection?: string
@@ -10,12 +11,14 @@ export interface ObservedRead {
   staticTags: string[]
   depTags: string[]
   bakedIn: { tag: string; via: string; kind: string }[]
+  /** The bake-in walk hit `walk.maxTags` and dropped tags. */
   capped: boolean
   firstAt: string
   lastAt: string
   count: number
 }
 
+/** One revalidation: what triggered it and which tags were busted, with the reason for each. */
 export interface RevalidateEvent {
   at: string
   source: 'hook' | 'seed' | 'manual'

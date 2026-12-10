@@ -49,6 +49,7 @@ export interface FindGlobalOptions<TSelect extends SelectType = SelectType> exte
   showHiddenFields?: boolean
 }
 
+/** What `findIds` resolves: the matching ids plus Payload's pagination meta. */
 export interface IdsResult {
   ids: (string | number)[]
   page: number
@@ -59,15 +60,62 @@ export interface IdsResult {
 }
 
 export interface CacheFinders {
+  /**
+   * Fetch an id-list (plus pagination meta) and tag the surrounding `'use cache'` entry
+   * with the collection's list tag — it busts on membership changes (create/delete/publish),
+   * or on reorders too when `list` names a declared scope. Forced to `select: {}`: render each
+   * item through its own id-keyed getter so content edits refresh only that item.
+   *
+   * @example
+   * export async function getRecentPostIds() {
+   *   'use cache'
+   *   const { ids } = await findIds('posts', { sort: '-createdAt', limit: 12, list: 'recent' })
+   *   return ids
+   * }
+   */
   findIds: <TSlug extends CollectionSlug>(collection: TSlug, options?: FindIdsOptions<TSlug>) => Promise<IdsResult>
+  /**
+   * Fetch a global and tag the surrounding `'use cache'` entry with its global tag (plus tags
+   * for anything it embeds at `depth > 0`), so saving the global busts exactly this entry.
+   * Defaults to `depth: 0`.
+   *
+   * @example
+   * export async function getSettings() {
+   *   'use cache'
+   *   return findGlobal('site-settings')
+   * }
+   */
   findGlobal: <TSlug extends GlobalSlug, TSelect extends SelectFromGlobalSlug<TSlug>>(
     slug: TSlug,
     options?: FindGlobalOptions<TSelect>,
   ) => Promise<TransformGlobalWithSelect<TSlug, TSelect>>
+  /**
+   * Fetch the first doc matching a query and tag the surrounding `'use cache'` entry with its
+   * doc tag. Pass `as` (e.g. the slug you queried by) to also tag the alias — that tag is applied
+   * even when the result is `null`, so a cached miss purges the moment that slug is created.
+   * Defaults to `depth: 0`; resolves `null` when nothing matches.
+   *
+   * @example
+   * export async function getPostBySlug(slug: string) {
+   *   'use cache'
+   *   return findDoc('posts', { where: { slug: { equals: slug } }, as: slug })
+   * }
+   */
   findDoc: <TSlug extends CollectionSlug, TSelect extends SelectFromCollectionSlug<TSlug>>(
     collection: TSlug,
     options?: FindDocOptions<TSlug, TSelect>,
   ) => Promise<TransformCollectionWithSelect<TSlug, TSelect> | null>
+  /**
+   * Fetch one doc by id and tag the surrounding `'use cache'` entry with its doc tag — the
+   * atomic, id-keyed cache unit: editing the doc busts exactly this entry. Defaults to
+   * `depth: 0`; resolves `null` (instead of throwing) when the doc doesn't exist.
+   *
+   * @example
+   * export async function getPost(id: string | number) {
+   *   'use cache'
+   *   return findDocByID('posts', id)
+   * }
+   */
   findDocByID: <TSlug extends CollectionSlug, TSelect extends SelectFromCollectionSlug<TSlug>>(
     collection: TSlug,
     id: string | number,

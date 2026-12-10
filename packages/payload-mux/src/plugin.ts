@@ -13,9 +13,24 @@ import { createMuxUploadHandler, getMuxUploadHandler } from './endpoints/upload'
 /** Video hosting inside Payload, powered by Mux: uploads go straight to Mux, playback /
  * poster / gif URLs compute on read, and the two stay in sync.
  *
+ * Registers the `mux-video` collection, the `/mux/upload`, `/mux/webhook` and `/mux/refresh`
+ * endpoints, and the admin uploader. Zero-config: credentials come from the `MUX_*` env vars.
+ * Run `payload generate:importmap` after adding it.
+ *
  * - `enabled`
  * - `collections`
  * - `options`
+ *
+ * @example
+ * // payload.config.ts
+ * plugins: [
+ *   muxPlugin({
+ *     options: {
+ *       playbackPolicy: 'signed', // needs MUX_SIGNING_KEY / MUX_PRIVATE_KEY
+ *       signedUrlOptions: { expiration: '1d' },
+ *     },
+ *   }),
+ * ]
  */
 export const muxPlugin =
   (opts: MuxVideoPluginOptions = {}): Plugin =>
@@ -74,6 +89,7 @@ export const muxPlugin =
     return config
   }
 
+/** Default export of {@link muxPlugin}. */
 export default muxPlugin
 
 /** @deprecated Renamed to {@link muxPlugin} for parity with every other `<packageNoun>Plugin`

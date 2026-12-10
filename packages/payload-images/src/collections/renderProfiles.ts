@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { authd } from '../access'
 
+/** Default slug of the hidden render-profiles collection prewarming records into (before any `collections.renderProfiles.slug` rename). */
 export const IMAGE_RENDER_PROFILES_SLUG = 'image-render-profiles'
 
 const d = {

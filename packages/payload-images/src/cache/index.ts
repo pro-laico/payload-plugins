@@ -38,7 +38,17 @@ const readCachedImageDoc = async (collection: string, id: string | number, conte
  * when that image is edited or deleted — nothing to wire up.
  *
  * The entry is shared across requesters, so like `createImageFor` this runs the Local API with its
- * defaults: access is not scoped. Same chain, same result shape. */
+ * defaults: access is not scoped. Same chain, same result shape.
+ *
+ * @example
+ * // src/lib/imageFor.ts
+ * import { createCachedImageFor } from '@pro-laico/payload-images/cache'
+ *
+ * export const imageFor = createCachedImageFor(getPayload({ config }))
+ *
+ * // in a Server Component — the page still prerenders
+ * const img = await imageFor(id).aspectRatio('16:9').blur('md').fetch()
+ */
 export const createCachedImageFor = (payload: Payload | Promise<Payload>): ImageFor =>
   buildImageFor(payload, (resolved, collection, id, context) => {
     handles.set(collection, resolved)

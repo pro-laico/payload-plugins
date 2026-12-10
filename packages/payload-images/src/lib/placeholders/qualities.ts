@@ -3,7 +3,11 @@ export const WEBP_TIERS = ['2xl', '3xl'] as const
 
 export type BlurhashQuality = (typeof BLURHASH_TIERS)[number]
 export type WebpQuality = (typeof WEBP_TIERS)[number]
+/** A placeholder tier, low to high: `xs`–`xl` are blurhash strings (tens of chars), `2xl`/`3xl` are
+ * micro-webps (~0.5–3 KB). `sm` is the default when a blur is declared without a tier. */
 export type PlaceholderQuality = BlurhashQuality | WebpQuality
+/** How a placeholder comes back: `'uri'` (a paintable data URI) or `'hash'` (the raw cropped blurhash;
+ * webp tiers fall back to `xl`). */
 export type PlaceholderFormat = 'uri' | 'hash'
 
 export const BLURHASH_QUALITIES = {

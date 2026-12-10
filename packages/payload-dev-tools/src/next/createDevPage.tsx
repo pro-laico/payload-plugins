@@ -11,6 +11,28 @@ import { buildDevSnapshot } from '../lib/snapshot'
 import { FontsView, IconsView, ImagesView, MuxView, RevalidateView } from './views'
 import type { CreateDevPageOptions, DevPageProps, DevSnapshot, Test } from '../types'
 
+/**
+ * Build the `/dev` pages as one catch-all server component: `/dev` (env, seed, counts) plus
+ * `/dev/icons`, `/dev/fonts`, `/dev/images`, `/dev/mux` and `/dev/revalidate` when those plugins are
+ * installed, and `/dev/tests/<key>` for each test. Every route 404s outside development. Mount it at
+ * `app/(frontend)/dev/[[...view]]/page.tsx` (match `options.devRoute` if you move it) and render it
+ * inside `<Suspense>` — it reads live data.
+ *
+ * @example
+ * import config from '@payload-config'
+ * import { getPayload } from 'payload'
+ * import { createDevPage } from '@pro-laico/payload-dev-tools/next'
+ *
+ * const DevPage = createDevPage({ payload: getPayload({ config }), tests: devTests })
+ *
+ * export default function Page(props: Parameters<typeof DevPage>[0]) {
+ *   return (
+ *     <Suspense fallback={null}>
+ *       <DevPage {...props} />
+ *     </Suspense>
+ *   )
+ * }
+ */
 export function createDevPage(options: CreateDevPageOptions) {
   const { tests = [], enabled } = options
 

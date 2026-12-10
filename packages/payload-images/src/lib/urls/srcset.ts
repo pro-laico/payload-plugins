@@ -29,6 +29,16 @@ export const stepWidths = (sourceWidth?: number, pixelStep: number | number[] = 
   return widths
 }
 
+/** Build a responsive `srcset` plus a default `src` for an image — the same machinery
+ * `<ResponsiveImage>` uses, for a hand-rolled `<img>`/`<picture>` (e.g. art direction). Pass a
+ * populated doc so the ladder stops at its width and URLs carry its version. Returns `null` for an
+ * empty resource.
+ *
+ * @example
+ * const wide = buildSrcset(img, { aspectRatio: '21:9' })
+ * const tall = buildSrcset(img, { aspectRatio: '4:5' })
+ * // <source media="(min-width: 768px)" srcSet={wide.srcset} sizes="100vw" />
+ */
 export const buildSrcset = (resource: ImageResource, o: BuildSrcsetOptions = {}): BuildSrcsetResult | null => {
   if (resource == null) return null
   const doc = typeof resource === 'object' ? resource : undefined

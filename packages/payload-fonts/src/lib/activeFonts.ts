@@ -20,6 +20,15 @@ const GLOBAL_META_KEYS = new Set(['id', 'globalType', 'createdAt', 'updatedAt'])
 const familyKeysFromGlobal = (global: Record<string, unknown> | null | undefined): FontFamily[] =>
   global ? Object.keys(global).filter((k) => !k.startsWith('_') && !GLOBAL_META_KEYS.has(k)) : []
 
+/** Resolves the live `fontSet` selection to the served `fontOptimized` files, one entry per family
+ * that has a typeface with served files. The read behind `<PreviewFonts>`, for custom UIs. Slugs
+ * default to `'fontSet'` / `'fontOptimized'` and are NOT read from the plugin marker — pass them if you
+ * renamed either. Families default to the global's slots. Returns `[]` if the global can't be read.
+ *
+ * @example
+ * const typefaces = await getActiveFontFaces(payload)
+ * // [{ family: 'sans', id: 3, faces: [{ filename: 'inter-400.woff2', weight: '400', style: 'normal' }] }]
+ */
 export async function getActiveFontFaces(payload: Payload, opts: GetActiveFontFacesOptions = {}): Promise<ActiveTypeface[]> {
   const fontSetSlug = opts.fontSetSlug ?? 'fontSet'
   const optimizedSlug = opts.optimizedSlug ?? 'fontOptimized'
@@ -72,6 +81,14 @@ const DEFAULT_FALLBACK = 'ui-sans-serif, system-ui, sans-serif'
 
 const faceUrl = (filename: string, slug: string) => `/api/${slug}/file/${encodeURIComponent(filename)}`
 
+/** Turns `getActiveFontFaces` output into the `@font-face` rules plus a `:root` block of
+ * `--font-set<Family>` variables — the CSS `<PreviewFonts>` inlines. Face URLs point at
+ * `/api/<optimizedSlug>/file/<filename>`. Returns `''` for an empty list.
+ *
+ * @example
+ * const css = buildFontFaceCss(await getActiveFontFaces(payload))
+ * return <style dangerouslySetInnerHTML={{ __html: css }} />
+ */
 export function buildFontFaceCss(typefaces: ActiveTypeface[], opts: BuildFontFaceCssOptions = {}): string {
   const cssVarPrefix = opts.cssVarPrefix ?? '--font-set'
   const optimizedSlug = opts.optimizedSlug ?? 'fontOptimized'

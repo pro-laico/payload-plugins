@@ -8,11 +8,30 @@ import { createRegionEndpoint } from './endpoints/region'
 import { createActivateIconSetEndpoint } from './endpoints/activateIconSet'
 import type { DevToolsPluginOptions, PayloadDevToolsMarker } from './types'
 
-/** Dev-only toolbar, `/dev` pages, and a machine-readable app snapshot. Everything here
- * disappears in production.
+/**
+ * Dev-only toolbar, `/dev` pages, and a machine-readable app snapshot. Registers the `/api/dev*`
+ * endpoints (snapshot, stage, region, draft, icon-set switch) and a `config.custom.payloadDevTools`
+ * marker. Off by default outside `NODE_ENV=development`, and never on in production: when disabled
+ * it returns the config untouched, so the endpoints don't exist at all.
+ *
+ * Pair it with `createDevPage` (`/next`) for the pages and `<DevToolbar />` (`/toolbar`) in your layout.
  *
  * - `enabled`
  * - `options`
+ *
+ * @example
+ * import { devToolsPlugin } from '@pro-laico/payload-dev-tools'
+ *
+ * export default buildConfig({
+ *   plugins: [
+ *     devToolsPlugin({
+ *       options: {
+ *         devRoute: '/dev',
+ *         access: { dev: (req) => Boolean(req.user) },
+ *       },
+ *     }),
+ *   ],
+ * })
  */
 export const devToolsPlugin =
   (opts: DevToolsPluginOptions = {}): Plugin =>

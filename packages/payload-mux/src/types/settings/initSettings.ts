@@ -1,4 +1,4 @@
-/** Every field is optional — an omitted one is read from its env var. */
+/** Mux credentials (`options.initSettings`). Every field is optional — an omitted one is read from its env var. */
 export interface MuxVideoInitSettings {
   /** Mux API token ID. Default: `MUX_TOKEN_ID`. */
   tokenId?: string

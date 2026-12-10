@@ -29,11 +29,13 @@ export interface ResolvedIconSetOptions {
  * - `iconSet`
  * - `iconRequest` */
 export interface IconsCollectionsOptions {
-  /** The core `icon` upload collection. Always registered. */
+  /** The core `icon` upload collection. Always registered, so it takes no `false`. Default slug `'icon'`. */
   icon?: CollectionOption
-  /** The `iconSet` collection; `false` skips it. */
+  /** The `iconSet` collection, registered by default (slug `'iconSet'`). `false` skips it, leaving
+   * only the `icon` collection — `<Icon>` then has no active set to resolve names through. */
   iconSet?: false | CollectionOption<IconSetOptions>
-  /** The `iconRequest` collection; `false` skips it and its clear endpoint — nothing tracks missing icons. */
+  /** The `iconRequest` collection, registered by default (slug `'iconRequest'`). `false` skips it and
+   * its clear endpoint — nothing tracks missing icons. */
   iconRequest?: false | CollectionOption
 }
 
@@ -63,6 +65,8 @@ export interface IconsOptions {
   access?: IconsAccessOptions
 }
 
+/** The `iconsPlugin(options?)` argument. Every key is optional; `iconsPlugin()` registers all three
+ * collections with their defaults. */
 export interface IconsPluginOptions {
   /** Register nothing when false — no collections, endpoints, or hooks. Default `true`. */
   enabled?: boolean

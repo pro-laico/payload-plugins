@@ -2,6 +2,18 @@ import { FITS, FORMATS, parseAspectRatio } from './transform/params'
 import type { ParsedBlurIntent, ParsedRenderIntent } from '../types'
 import { isPlaceholderFormat, isPlaceholderQuality } from './placeholders/qualities'
 
+/** The lean `select` for a render-declared read: `alt`, `src`, `aspectRatio`, `srcset`, `placeholder`.
+ * Use it when writing the `findByID` yourself instead of going through `imageFor`.
+ *
+ * @example
+ * const img = await payload.findByID({
+ *   collection: 'images',
+ *   id,
+ *   depth: 0,
+ *   select: RESPONSIVE_IMAGE_SELECT,
+ *   context: { image: { aspectRatio: '16:9', quality: 80 }, blur: { quality: 'md' } },
+ * })
+ */
 export const RESPONSIVE_IMAGE_SELECT = {
   alt: true,
   src: true,

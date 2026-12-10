@@ -2,12 +2,15 @@ import type { EndpointAccess } from '../../_kit'
 import type { DependencyRule } from './dependencyRule'
 import type { CollectionRevalidateConfig } from './collectionConfig'
 
+/** Gates for the plugin's HTTP endpoints (`options.access`). */
 export interface RevalidateAccessOptions {
   /** Gates both `GET` and `POST /revalidate-map`. Default: open in dev, requires a logged-in user in
    * production (an unauthenticated prod request gets a 404 that hides the endpoint's existence). */
   inspect?: EndpointAccess
 }
 
+/** Options for `revalidatePlugin()`. Every key is optional — `revalidatePlugin()` alone tracks every
+ * collection and global. */
 export interface RevalidatePluginOptions {
   /** Register no hooks or endpoints when false. Default `true`. */
   enabled?: boolean
@@ -31,10 +34,11 @@ export interface RevalidatePluginOptions {
   options?: RevalidateOptions
 }
 
+/** The plugin's own knobs (`revalidatePlugin({ options })`). */
 export interface RevalidateOptions {
   /** Namespaces every emitted tag (`'app:'` → `app:posts:my-slug`). Default `''`. */
   prefix?: string
-  /** Manual busts for data the field-walk can't see.
+  /** Manual busts for data the field-walk can't see. Default `[]`.
    *
    * - `on`
    * - `bust`

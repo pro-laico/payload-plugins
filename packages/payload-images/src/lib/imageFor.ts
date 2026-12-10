@@ -68,4 +68,19 @@ export const buildImageFor = (payload: Payload | Promise<Payload>, read: ImageDo
     chain({ source, ...(render?.image ? { image: render.image } : {}), ...(render?.blur ? { blur: render.blur } : {}) })
 }
 
+/** Seed an `imageFor` getter once with your app's Payload handle, then chain the render and
+ * `fetch()` a doc ready to spread into `<ResponsiveImage>`. Pass the `getPayload` promise as-is;
+ * only `fetch()` awaits it.
+ *
+ * Runs the Local API with its defaults, so access is not scoped. On Next's Cache Components use
+ * `createCachedImageFor` from `@pro-laico/payload-images/cache` instead.
+ *
+ * @example
+ * // src/lib/imageFor.ts
+ * export const imageFor = createImageFor(getPayload({ config }))
+ *
+ * // in a Server Component
+ * const img = await imageFor(id).aspectRatio('16:9').quality(80).blur('md').fetch()
+ * return img ? <ResponsiveImage {...img} sizes="(max-width: 768px) 100vw, 50vw" /> : null
+ */
 export const createImageFor = (payload: Payload | Promise<Payload>): ImageFor => buildImageFor(payload, readImageDoc)

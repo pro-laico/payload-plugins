@@ -19,10 +19,25 @@ import type { PayloadRevalidateMarker, ReferenceGraph, RevalidatePluginOptions }
 /** Atomic Next.js cache revalidation: edit one document and only the pages that show it go
  * stale. Field-driven busts, id-keyed cache entries, and a live dependency map.
  *
+ * Attaches `afterChange`/`afterDelete` hooks to every collection and global that bust exactly the
+ * tags a write touches. Zero-config works; declaring `lists` scopes is the main thing worth
+ * configuring. Add it LAST in `plugins` — collections registered after it are not hooked (a
+ * boot-time warning names them). Pair it with `createCacheHelpers` from `/cache` for the reads.
+ *
  * - `enabled`
  * - `collections`
  * - `globals`
  * - `options`
+ *
+ * @example
+ * // payload.config.ts
+ * plugins: [
+ *   // ...every other plugin first
+ *   revalidatePlugin({
+ *     collections: { posts: { lists: { featured: ['featured'] } } },
+ *     options: { observe: process.env.NODE_ENV !== 'production' },
+ *   }),
+ * ]
  */
 export const revalidatePlugin =
   (opts: RevalidatePluginOptions = {}): Plugin =>

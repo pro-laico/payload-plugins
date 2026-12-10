@@ -331,6 +331,15 @@ export async function runSeed({ payload, req, options, definitions }: RunSeedArg
   return result
 }
 
+/** Run the seed from code — a test, migration or custom script. Builds a Local API `req` when you don't
+ * pass one and applies the option defaults. Unlike the button, endpoint and CLI it is NOT gated by
+ * `ENABLE_SEED`, and it is still destructive: call it deliberately.
+ *
+ * @example
+ * const payload = await getPayload({ config })
+ * const result = await seed({ payload, options: { definitions: [mediaSeed, servicesSeed, postsSeed] } })
+ * result.created // docs created per collection, e.g. { media: 4, services: 2, posts: 1 }
+ */
 export async function seed(args: { payload: Payload; req?: PayloadRequest; options?: SeedPluginOptions }): Promise<SeedResult> {
   const req = args.req ?? (await createLocalReq({}, args.payload))
   return runSeed({ payload: args.payload, req, options: resolveOptions(args.options) })

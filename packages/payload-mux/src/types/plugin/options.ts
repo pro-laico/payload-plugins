@@ -5,11 +5,16 @@ import type { MuxVideoInitSettings } from '../settings/initSettings'
 import type { MuxVideoUploadSettings } from '../settings/uploadSettings'
 import type { MuxVideoSignedUrlOptions } from '../settings/signedUrlOptions'
 
+/** Image format for a video's `posterUrl`. */
 export type MuxPosterExtension = 'webp' | 'jpg' | 'png'
+/** Format for a video's animated preview (`gifUrl`). */
 export type MuxAnimatedGifExtension = 'gif' | 'webp'
+/** List-view thumbnail cell for the video collection: animated gif, static poster image, or none. */
 export type MuxAdminThumbnail = 'gif' | 'image' | 'none'
+/** `'public'` playback URLs, or `'signed'` JWT-signed ones (needs the signing keys). */
 export type MuxPlaybackPolicy = 'public' | 'signed'
 
+/** Per-endpoint gates for the plugin's HTTP endpoints (`options.access`). */
 export interface MuxAccessOptions {
   /** Who may request a direct upload (`POST` / `GET /mux/upload`). Defaults to any logged-in user.
    * Collection read/write is not here — it lives on `collections.muxVideo.overrides.access`. */
@@ -22,11 +27,13 @@ export interface MuxAccessOptions {
   refresh?: EndpointAccess
 }
 
+/** The plugin's own knobs for the video collection (`collections.muxVideo.options`). */
 export interface MuxVideoCollectionOptions {
   /** The list-view thumbnail cell. Defaults to the animated `gif` preview. */
   thumbnail?: MuxAdminThumbnail
 }
 
+/** The plugin's own knobs (`options`): credentials, upload / playback settings, and endpoint access. */
 export interface MuxOptions {
   /** Mux credentials. Every field falls back to its `MUX_*` env var.
    *
@@ -57,10 +64,12 @@ export interface MuxOptions {
   /** Per-endpoint gates for the plugin's HTTP endpoints.
    *
    * - `upload` — direct-upload URL endpoint; defaults to any logged-in user
-   * - `webhook` — Mux event receiver; defaults to Mux signature verification */
+   * - `webhook` — Mux event receiver; defaults to Mux signature verification
+   * - `refresh` — encoding-status check; defaults to any logged-in user */
   access?: MuxAccessOptions
 }
 
+/** Options for `muxPlugin`. Every field is optional. */
 export interface MuxVideoPluginOptions {
   /** Register nothing when false — no collection, endpoints, or hooks. Default `true`. */
   enabled?: boolean

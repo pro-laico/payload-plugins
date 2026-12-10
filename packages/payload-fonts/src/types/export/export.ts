@@ -24,8 +24,10 @@ export type ExportedFont = {
   style?: string | null
   obliqueAngle?: number | null
 }
+/** Response body of `GET /api/fonts/export`: each active family's served files, base64-encoded. */
 export type ExportFontsResponse = {
   fonts: Partial<Record<Family, ExportedFont[]>>
   diagnostics?: Partial<Record<Family, ExportFamilyDiagnostics>>
 }
+/** Per-family detail in `ExportFontsResponse.diagnostics`, for explaining why a family came back empty. */
 export type ExportFamilyDiagnostics = { selected: boolean; typeface?: string; optimizedFiles: number; readFailures: number }

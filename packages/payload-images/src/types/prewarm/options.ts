@@ -2,6 +2,7 @@ import type { AspectRatio } from '../plugin/renderIntent'
 import type { Fit, OutputFormat } from '../transform/format'
 import type { PrewarmStrategy, ResolvedPrewarmStrategy } from './strategy'
 
+/** A render to warm before the site has served any — one entry of `prewarm.strategy.seeds`. */
 export interface RenderProfileSeed {
   /** The crop to warm. */
   aspectRatio?: AspectRatio
@@ -9,12 +10,14 @@ export interface RenderProfileSeed {
   fit?: Fit
   /** Quality to warm at. */
   quality?: number
-  /** Widths to warm for this profile. */
+  /** Widths to warm for this profile. Defaults to the strategy's `widths` axis. */
   widths?: number[]
 }
 
+/** The `options.prewarm` object: pre-generate the variants the site actually serves, via a deferred
+ * Payload Job, so new and changed images aren't cold on first view. */
 export interface PrewarmOptions {
-  /** How targets are derived and when they run: `'default'` or an inline strategy config.
+  /** How targets are derived and when they run: `'default'` (the default) or an inline strategy config.
    *
    * - `widths`
    * - `builtIns`
@@ -28,7 +31,7 @@ export interface PrewarmOptions {
    * Intersected with `transform.formats` — unservable entries are dropped with a boot warning.
    * An explicit `[]` means "no format expansion" and is honored. */
   formats?: OutputFormat[]
-  /** Cap on variants warmed per image, so one image can't consume a run. */
+  /** Cap on variants warmed per image, so one image can't consume a run (default `32`). */
   maxVariantsPerImage?: number
 }
 

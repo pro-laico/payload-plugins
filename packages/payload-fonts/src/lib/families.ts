@@ -4,6 +4,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 const DEFAULT_FALLBACK = 'ui-sans-serif, system-ui, sans-serif'
 
+/** The built-in `sans` / `serif` / `mono` / `display` slots; spread into `options.families` to keep them and add more. */
 export const DEFAULT_FONT_FAMILIES: ResolvedFontFamily[] = [
   { key: 'sans', label: 'Sans', fallback: 'ui-sans-serif, system-ui, sans-serif' },
   { key: 'serif', label: 'Serif', fallback: 'ui-serif, Georgia, serif' },

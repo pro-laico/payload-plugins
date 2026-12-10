@@ -19,6 +19,7 @@ const stripExtension = (name: string): string => name.replace(/\.[^./\\]+$/, '')
 
 const stringValue = (field: { value?: unknown } | undefined): string | undefined => (typeof field?.value === 'string' ? field.value : undefined)
 
+/** Admin uploader + player field on the video collection. Registered by the plugin through the import map; you don't import it yourself. */
 export const MuxUploaderField = () => {
   const { config } = useConfig()
   const apiUrl = config.routes.api

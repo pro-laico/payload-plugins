@@ -1,6 +1,7 @@
 import type { EndpointAccess } from '../../_kit'
 import type { DevRegion } from '../region'
 
+/** The `devToolsPlugin(options?)` argument. Every field is optional. */
 export interface DevToolsPluginOptions {
   /** Turn the toolbar and dev endpoints on or off. Default: `NODE_ENV === 'development'`; when off,
    * nothing is registered.
@@ -17,11 +18,13 @@ export interface DevToolsPluginOptions {
   options?: DevToolsOptions
 }
 
+/** Per-endpoint gates for the plugin's HTTP endpoints (`options.access`). */
 export interface DevToolsAccessOptions {
   /** Gates all `/dev*` endpoints. Defaults to public (they only register in development). */
   dev?: EndpointAccess
 }
 
+/** `devToolsPlugin`'s `options`: the dev route, region chips, and endpoint gates. */
 export interface DevToolsOptions {
   /** Where the app mounts the `createDevPage` catch-all. Default `'/dev'`. */
   devRoute?: string

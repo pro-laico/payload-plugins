@@ -5,6 +5,20 @@ import type { DefinitionFor, ExactFor, SeedDisabledMarker, SeedTokens, ShapeFor 
 
 const tokens = { ref, file }
 
+/** Declare the seed data for one collection or global; the slug decides which. A collection builder
+ * returns an array of records (each with a unique `_key`, plus `_file` for upload collections); a global
+ * builder returns one data object. Records are typed against your generated Payload types, with
+ * relationship fields widened to accept `ref()` tokens. Pass the result to `seedPlugin({ definitions })`.
+ *
+ * `opts.disabled` skips the definition at seed time without unregistering it (a string becomes the
+ * warning's reason), so the generated ref types stay stable.
+ *
+ * @example
+ * // src/collections/Services/seed.ts
+ * export default defineSeed('services', ({ ref }) => [
+ *   { _key: 'consulting', title: 'Consulting', slug: 'consulting', image: ref('media', 'serviceA') },
+ * ])
+ */
 export function defineSeed<TSlug extends CollectionSlug | GlobalSlug, const T extends ShapeFor<TSlug>>(
   slug: TSlug,
   build: (tokens: SeedTokens) => ExactFor<T, ShapeFor<TSlug>>,

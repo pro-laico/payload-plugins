@@ -7,11 +7,31 @@ import { createSeedEndpoint } from './endpoints/seed'
 import type { PayloadSeedMarker, SeedPluginOptions } from './types'
 
 /** Declarative, typed seeding: your `defineSeed` exports become one repeatable run. A
- * bootstrap tool for the data a project stands up with — every run is destructive.
+ * bootstrap tool for the data a project stands up with — every run is destructive (it clears the
+ * seeded collections, and queued Payload Jobs, before recreating them).
+ *
+ * Registers the `payload seed` command, `POST /api/seed`, the admin "Seed your database" button, and
+ * the `SeedRegistry` type augmentation (on `generate:types`). Every runtime entry point refuses to run
+ * unless `ENABLE_SEED=true`; regenerate the import map after adding it so the button resolves.
  *
  * - `enabled`
  * - `definitions`
  * - `options`
+ *
+ * @example
+ * // payload.config.ts
+ * import { seedPlugin } from '@pro-laico/payload-seed'
+ * import mediaSeed from './seed/media'
+ * import postsSeed from './collections/Posts/seed'
+ *
+ * export default buildConfig({
+ *   plugins: [
+ *     seedPlugin({
+ *       definitions: [mediaSeed, postsSeed],
+ *       options: { assetsDir: 'assets', access: { run: (req) => req.user?.role === 'admin' } },
+ *     }),
+ *   ],
+ * })
  */
 export const seedPlugin =
   (opts: SeedPluginOptions = {}): Plugin =>
