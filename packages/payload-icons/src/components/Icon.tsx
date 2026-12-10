@@ -23,7 +23,7 @@ const FALLBACK_WARNING_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="1
  *
  * @example
  * // src/components/Icon.ts
- * import config from '@payload-config'
+ * import config from '@/payload.config'
  * import { getPayload } from 'payload'
  * import { createIcon } from '@pro-laico/payload-icons/components/Icon'
  *

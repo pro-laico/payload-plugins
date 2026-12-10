@@ -19,7 +19,7 @@ import type { CreateDevPageOptions, DevPageProps, DevSnapshot, Test } from '../t
  * inside `<Suspense>` — it reads live data.
  *
  * @example
- * import config from '@payload-config'
+ * import config from '@/payload.config'
  * import { getPayload } from 'payload'
  * import { createDevPage } from '@pro-laico/payload-dev-tools/next'
  *

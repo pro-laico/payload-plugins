@@ -20,7 +20,7 @@ import { buildFontFaceCss, getActiveFontFaces } from '../lib/activeFonts'
  * the shell around it still prerenders. It cannot be rendered inside a `'use cache'` scope.
  *
  * @example
- * import config from '@payload-config'
+ * import config from '@/payload.config'
  * import { getPayload } from 'payload'
  * import { Suspense } from 'react'
  * import { PreviewFonts } from '@pro-laico/payload-fonts/PreviewFonts'

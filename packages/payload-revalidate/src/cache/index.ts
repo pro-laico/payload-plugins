@@ -26,7 +26,7 @@ interface ReadCtx {
  * Finders never accept `user` / `req` — a cache entry is shared across requesters.
  *
  * @example
- * import config from '@payload-config'
+ * import config from '@/payload.config'
  * import { getPayload } from 'payload'
  * import { createCacheHelpers } from '@pro-laico/payload-revalidate/cache'
  *
