@@ -14,15 +14,27 @@ export interface RevalidateAccessOptions {
 export interface RevalidatePluginOptions {
   /** Register no hooks or endpoints when false. Default `true`. */
   enabled?: boolean
-  /** Tracking config for YOUR collections, keyed by slug; `false` opts one out. This plugin registers
-   * no collections of its own — it annotates the ones you already have, so there's no `slug` /
-   * `overrides` here, just the per-collection settings.
+  /** Per-collection settings, keyed by your collection slugs. Every collection is hooked whether
+   * you list it here or not. List one only to tune it, or set it to `false` to stop revalidating it.
+   * These settings merge over the collection's own `custom.revalidate`, and these win.
    *
-   * - `idField`
-   * - `lists`
-   * - `extraTags` */
+   * - `idField`: second doc tag for slug-keyed reads (default `'slug'` when the field exists)
+   * - `lists`: named list scopes and the fields that re-sort or re-filter them
+   * - `extraTags`: fixed tags busted on every write to the collection
+   *
+   * @example
+   * collections: {
+   *   posts: { lists: { recent: ['publishedAt'] } },
+   *   'audit-logs': false,
+   * }
+   */
   collections?: Partial<Record<string, CollectionRevalidateConfig | false>>
-  /** Opt one of YOUR globals out by setting its slug to `false`. All are tracked by default. */
+  /** Opt one of your globals out by setting its slug to `false`. Every global is tracked by default.
+   * Its edits bust `global:<slug>`, the tag `findGlobal` attaches. Globals have no other settings.
+   *
+   * @example
+   * globals: { 'admin-preferences': false }
+   */
   globals?: Partial<Record<string, false>>
   /** This plugin's own knobs.
    *
@@ -36,13 +48,24 @@ export interface RevalidatePluginOptions {
 
 /** The plugin's own knobs (`revalidatePlugin({ options })`). */
 export interface RevalidateOptions {
-  /** Namespaces every emitted tag (`'app:'` → `app:posts:my-slug`). Default `''`. */
-  prefix?: string
-  /** Manual busts for data the field-walk can't see. Default `[]`.
+  /** Namespaces every tag the plugin builds. The `:` separator is added for you. Use it when two
+   * Payload apps share one Next cache. `extraTags` and rule `bust` tags are not prefixed.
+   * Default `''`.
    *
-   * - `on`
-   * - `bust`
-   * - `whenFields` */
+   * @example
+   * prefix: 'app' // posts:my-slug → app:posts:my-slug
+   */
+  prefix?: string
+  /** Manual busts for dependencies the plugin can't see, such as content copied from one
+   * collection into another by a build step. Default `[]`.
+   *
+   * - `on`: collection slug whose writes trigger the rule
+   * - `bust`: tags to bust, used exactly as written
+   * - `whenFields`: only fire when one of these fields changed
+   *
+   * @example
+   * rules: [{ on: 'faqs', bust: ['services'], whenFields: ['question', 'answer'] }]
+   */
   rules?: DependencyRule[]
   /** Force the dependency-map observation on in production. Default: dev only. Off means the
    * `/api/revalidate-map` endpoints aren't registered at all. */

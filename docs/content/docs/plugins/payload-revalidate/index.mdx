@@ -88,10 +88,9 @@ export default buildConfig({
 ```
 
 <Callout type="info">
-  Zero-config works: every collection and global gets hooks and doc tags automatically.
-  Declaring list scopes is the one thing worth configuring — see
-  [Examples](/docs/plugins/payload-revalidate/examples) and
-  [Reference](/docs/plugins/payload-revalidate/reference#plugin-options).
+  That's the whole write side. **You don't add revalidation hooks to your collections or
+  globals.** The plugin adds its own `afterChange`/`afterDelete` hooks to every one of them,
+  after any hooks you already have.
 </Callout>
 
 </Step>
@@ -171,6 +170,34 @@ async function PostCard({ id }: { id: string | number }) {
   return <article>…</article>
 }
 ```
+
+</Step>
+
+<Step>
+
+### Edit a doc — revalidation is automatic
+
+That's it. Edit a post in the admin and the plugin busts exactly the entries that render it:
+that post's `getPost` entry everywhere it's used, and the list only if its membership or
+order changed. You don't write hooks or call `revalidateTag` yourself.
+
+To tune that, pass options. For example, declare the `recent` scope used above, and opt out
+what never needs busting:
+
+```ts title="payload.config.ts"
+revalidatePlugin({
+  collections: {
+    posts: { lists: { recent: ['publishedAt'] } }, // reorder → bust posts:list:recent
+    'audit-logs': false, // never revalidate this collection
+  },
+  globals: { 'site-settings': false },
+})
+```
+
+You can also opt out per collection or global with `custom: { revalidate: false }`, or skip a
+single write with `context: { disableRevalidate: true }`. See
+[Examples](/docs/plugins/payload-revalidate/examples) and
+[Reference](/docs/plugins/payload-revalidate/reference#plugin-options).
 
 </Step>
 

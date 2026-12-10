@@ -23,11 +23,11 @@ export const revalidateOptions = [
     default: '{}',
     required: false,
     description:
-      "Tracking config for YOUR collections, keyed by slug — this plugin registers none of its own, so there's no `slug`/`overrides` here, just the per-collection settings below. Set a slug to `false` to opt the collection out entirely. Omit it and every collection still gets doc tags — just one bare list tag per collection instead of scoped ones.",
+      "Per-collection settings, keyed by your collection slugs. Every collection is hooked whether you list it here or not. List one only to tune it, or set it to `false` to stop revalidating it. Merges over the collection's own `custom.revalidate`, and these settings win (see [How the options combine](#how-the-options-combine)).",
     options: [
-      { name: 'idField', type: 'string | false', default: "'slug' when a slug field exists, else false", description: `The field for the alias doc tag (\`posts:my-slug\`). Defaults to \`'slug'\` when the collection has a slug field, otherwise the collection is id-keyed only.` },
-      { name: 'lists', type: 'Record<string, string[] | { fields: string[] }>', description: `Declares list scopes — each scope gives a list surface its own tag and names the fields that reorder or filter it (\`name: [fields]\`, or the longer \`name: { fields: [...] }\`).` },
-      { name: 'extraTags', type: 'string[]', description: `Fixed tags added to every doc in the collection.` },
+      { name: 'idField', type: 'string | false', default: "'slug' when a slug field exists, else false", description: `Field whose value becomes a second doc tag (\`posts:my-slug\`) next to the id tag, for reads keyed by slug. A rename busts both the old and the new value. Pass \`as\` to \`findDoc\` so the read carries it.` },
+      { name: 'lists', type: 'Record<string, string[] | { fields: string[] }>', description: `Named list scopes: \`{ scope: [fields] }\`, or the longer \`{ scope: { fields: [...] } }\`. Each scope gets its own tag (\`posts:list:<scope>\`) that busts on membership changes AND when one of its fields changes. Read it with \`findIds(slug, { list: scope })\`. Dotted paths work.` },
+      { name: 'extraTags', type: 'string[]', description: `Fixed tags busted on every write to the collection (draft-only saves bust \`<tag>:draft\`). Used exactly as written, not prefixed. Attach them to reads with the finder's \`tags\` option.` },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const revalidateOptions = [
     type: 'Partial<Record<string, false>>',
     default: '{}',
     required: false,
-    description: 'Opt one of YOUR globals out of revalidation by setting its slug to `false`. Every global is tracked by default.',
+    description: 'Opt one of your globals out by setting its slug to `false`. Every global is tracked by default: its edits bust `global:<slug>`, the tag `findGlobal` attaches. Globals have no other settings.',
   },
   {
     name: 'options',
@@ -47,14 +47,14 @@ export const revalidateOptions = [
         name: 'prefix',
         type: 'string',
         default: "''",
-        description: 'Namespaces every emitted tag — the separator is added for you (e.g. `prefix: "app"` → `app:posts:my-slug`). Use it to isolate tags when two Payload apps share a cache.',
+        description: 'Namespaces every tag the plugin builds — the separator is added for you (`prefix: "app"` → `app:posts:my-slug`). Use it to isolate tags when two Payload apps share a cache. `extraTags` and rule `bust` tags are not prefixed.',
       },
       {
         name: 'rules',
         type: 'Array<{ on: string; bust: string[]; whenFields?: string[] }>',
         default: '[]',
         description:
-          "Manual busts for data the field-walk can't see (e.g. content denormalized by an app-level build step). A rule fires when one of its `whenFields` changed, or on any membership event; deletes fire it unconditionally.",
+          "Manual busts for data the field-walk can't see (e.g. content denormalized by an app-level build step). `on` is a collection slug; `bust` tags are used exactly as written. A rule fires when one of its `whenFields` changed, or on any membership event; deletes fire it unconditionally; draft-only saves never do. Omit `whenFields` to fire on every published write.",
       },
       {
         name: 'observe',
@@ -90,6 +90,61 @@ export const revalidateOptions = [
 ]
 
 <ConfigOptions items={revalidateOptions} />
+
+## How the options combine
+
+### Which option do I need?
+
+| Your page shows… | Configure | Read it with |
+| --- | --- | --- |
+| one doc, by id | nothing | `findDocByID('posts', id)` |
+| one doc, by slug | nothing (`idField` defaults to `slug`) | `findDoc('posts', { where, as: slug })` |
+| a list that only changes when docs are added/removed | nothing (bare `posts` tag) | `findIds('posts')` |
+| a list sorted or filtered by fields | `lists: { recent: ['publishedAt'] }` | `findIds('posts', { list: 'recent' })` |
+| content baked in from a collection the plugin can't trace | `extraTags: ['nav']` on that collection | `findGlobal('header', { tags: ['nav'] })` |
+| content copied between collections by your own code | `rules: [{ on: 'faqs', bust: ['services'] }]` | any finder with `tags: ['services']` |
+| a global | nothing | `findGlobal('header')` |
+
+### Where collection config can live
+
+A collection's settings (`idField`, `lists`, `extraTags`) can be set in two places:
+
+```ts
+// 1. In the plugin options, in your app config
+revalidatePlugin({ collections: { posts: { lists: { recent: ['publishedAt'] } } } })
+
+// 2. On the collection itself; no import needed, so plugins use this for their own collections
+{ slug: 'posts', custom: { revalidate: { lists: { recent: ['publishedAt'] } } }, fields: [...] }
+```
+
+When both are set they merge **key by key, and the plugin option wins**. Opt-outs follow
+the same order:
+
+| Plugin option | `custom.revalidate` | Result |
+| --- | --- | --- |
+| `posts: false` | anything | opted out |
+| not set | `false` | opted out |
+| `posts: { … }` | `false` | **tracked**, with the plugin settings: this is how you re-enable a collection a plugin opted out |
+| `posts: { … }` | `{ … }` | tracked, merged, plugin keys win |
+
+Globals accept only `false`, in either place.
+
+### Tags you write vs. tags the plugin builds
+
+`options.prefix` is added to every tag the plugin builds (`app:posts:42`). Tags you name
+yourself, `extraTags` and rule `bust` tags, are used **exactly as written**. Pass the same
+string to the finder's `tags` option, unprefixed.
+
+`extraTags` follow the draft lane (a draft-only save busts `<tag>:draft`). Rules only fire on
+published writes, membership events and deletes; never on draft-only saves.
+
+### Skipping revalidation
+
+| To skip… | Use |
+| --- | --- |
+| everything | `revalidatePlugin({ enabled: false })` |
+| one collection or global | `collections: { slug: false }` / `globals: { slug: false }`, or `custom: { revalidate: false }` |
+| one write | `payload.update({ …, context: { disableRevalidate: true } })` |
 
 <Callout type="info">
   **`idField` is per-collection, not top-level.** Set it under `collections: { posts: { idField: 'uid' } }` (or on the collection's `custom.revalidate`), not as a `revalidatePlugin()` option. Likewise **`walk.maxTags`** (default `64` — caps how many tags the bake-in walk adds to one entry; Next.js allows 128) is a **per-read** option you pass to a finder / `cacheDoc`, not a plugin option. Capped reads are flagged in the dev map.

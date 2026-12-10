@@ -35,6 +35,10 @@ a live dependency map showing what revalidates when.
 plugins: [seedPlugin(), revalidatePlugin()]
 ```
 
+That's the whole write side: the plugin hooks every collection and global itself, so
+editing a doc busts its cache with no hooks of your own. Opt out with
+`collections: { slug: false }` / `globals: { slug: false }` or `custom: { revalidate: false }`.
+
 ```ts
 // lib/cache.ts — seed the read helpers ONCE with your app's live Payload session
 import config from '@payload-config'
