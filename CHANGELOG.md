@@ -7,6 +7,16 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+## [0.8.8] - 2026-12-14
+
+### Fixed
+
+- **payload-icons: a page that renders an unknown icon name prerenders again under Cache
+  Components.** `<Icon>` records a missing name during render, and its throttle read
+  `Date.now()`, which Next 16 rejects in a prerender ("encountered the unstable value
+  `Date.now()`"). It now reads `performance.now()`, which Next allows. Known icon names were
+  never affected, and `ICON_USAGE_TRACKING=false` worked around it.
+
 ## [0.8.7] - 2026-12-10
 
 Every package's public API now shows a short explanation and a usage example on hover.
