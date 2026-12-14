@@ -12,7 +12,9 @@ const lastRecorded = new Map<string, number>()
 export const trackIconMiss = (payload: Payload | Promise<Payload>, name: string): void => {
   if (!name || process.env.ICON_USAGE_TRACKING === 'false') return
 
-  const now = Date.now()
+  // performance.now(), not Date.now(): this runs during render, and Next's prerender
+  // (cacheComponents) rejects reading the current time there. The throttle only needs elapsed time.
+  const now = performance.now()
   const last = lastRecorded.get(name)
   if (last !== undefined && now - last < THROTTLE_MS) return
   if (lastRecorded.size >= MAX_TRACKED) {
