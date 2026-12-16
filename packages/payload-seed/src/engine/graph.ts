@@ -86,13 +86,17 @@ function breakCycle(
     const byField = fieldTargets.get(from)
     if (!byField) continue
     for (const [field, targets] of byField) {
-      if (!targets.has(to) || isRequired(collectionOf(from), field)) continue
-      for (const t of targets) deps.get(from)?.delete(t)
       const key = `${from} ${field}`
-      if (!seen.has(key)) {
-        seen.add(key)
-        deferred.push({ node: from, field })
+      if (seen.has(key) || !targets.has(to) || isRequired(collectionOf(from), field)) continue
+      seen.add(key)
+      deferred.push({ node: from, field })
+      // What the node still waits for is whatever its other fields point at. A second field holding the
+      // same target keeps the dependency (and the cycle), so the next pass defers that one too.
+      const remaining = new Set<string>()
+      for (const [other, otherTargets] of byField) {
+        if (!seen.has(`${from} ${other}`)) for (const target of otherTargets) remaining.add(target)
       }
+      deps.set(from, remaining)
       return true
     }
   }

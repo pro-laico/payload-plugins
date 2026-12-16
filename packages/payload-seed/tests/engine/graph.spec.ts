@@ -90,6 +90,37 @@ describe('buildGraph', () => {
     expect(graph.deferred).toEqual([{ node: 'b:y', field: 'a' }])
   })
 
+  it('keeps a dependency that a second, non-deferred field still needs', () => {
+    // x points at y through two fields. Deferring `many` alone must not drop the dependency `one`
+    // still has on y - or x could be written before y exists.
+    const graph = buildGraph(
+      model({
+        collections: [
+          {
+            slug: 'a',
+            records: [
+              { key: 'x', data: { many: [ref('a', 'y'), ref('a', 'z')], one: ref('a', 'y') } },
+              { key: 'y', data: { one: ref('a', 'x') } },
+              { key: 'z', data: {} },
+            ],
+          },
+        ],
+      }),
+      { isRequired: () => false },
+    )
+    // Every ref a doc is written with (its fields that were not deferred) points at a doc written before it.
+    const deferred = new Set(graph.deferred.map((d) => `${d.node} ${d.field}`))
+    const needs: Record<string, Record<string, string[]>> = { 'a:x': { many: ['a:y', 'a:z'], one: ['a:y'] }, 'a:y': { one: ['a:x'] } }
+    for (const [node, byField] of Object.entries(needs)) {
+      for (const [field, targets] of Object.entries(byField)) {
+        if (deferred.has(`${node} ${field}`)) continue
+        for (const target of targets)
+          expect(graph.order.indexOf(target), `${node}.${field} -> ${target}`).toBeLessThan(graph.order.indexOf(node))
+      }
+    }
+    expect(graph.order).toHaveLength(3)
+  })
+
   it('defers a self-reference', () => {
     const graph = buildGraph(model({ collections: [{ slug: 'a', records: [{ key: 'x', data: { self: ref('a', 'x') } }] }] }), {
       isRequired: () => false,
