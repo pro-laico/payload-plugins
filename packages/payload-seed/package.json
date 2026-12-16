@@ -1,6 +1,6 @@
 {
   "name": "@pro-laico/payload-seed",
-  "version": "0.8.8",
+  "version": "0.9.0",
   "description": "Schema-aware, type-safe seeding plugin for Payload CMS: typed cross-file references with dependency tracking, robust media uploads, localized fields, incremental re-runs that only write what changed, a POST /api/seed endpoint, and a SeedRegistry injected into payload-types.ts.",
   "license": "MIT",
   "repository": {
