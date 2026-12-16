@@ -1,6 +1,6 @@
 ---
 title: "Running the seed"
-description: "Run your seed from wherever you are — the admin button, an HTTP call, the CLI, or straight from code."
+description: "Run your seed from wherever you are — the admin button, an HTTP call, the CLI, or straight from code — and write only what changed."
 ---
 
 Four entry points run the same seed engine over the same definitions. Pick the one that fits where you are.
@@ -9,33 +9,82 @@ Three of them — the admin button, the HTTP endpoint, and the CLI — sit behin
 
 See the [Quickstart](/docs/plugins/payload-seed#quickstart) for setting `ENABLE_SEED`.
 
+## Modes
+
+Every entry point takes a mode. **`update` is the default.**
+
+| Mode | What it does | Use it when |
+| --- | --- | --- |
+| `update` | Creates records that are new, writes the changed fields of changed ones in place, skips unchanged ones, and deletes the doc of a record you removed. Docs the seed never created are left alone. | Day to day, while you build. |
+| `reset` | Clears every seeded collection (and queued Payload Jobs), then recreates everything. | You want a clean slate, or it's the first run on a database an older version of the plugin seeded. |
+
+An `update` run skips a record when nothing about it changed: its data, its source file, and the docs
+it references. A skipped record costs no upload and no database write, so a seed with hundreds of
+images finishes in a moment once they are in.
+
+| Change you made | What `update` does |
+| --- | --- |
+| Edited a record's fields | Writes those fields to the doc. Its id, its file, and its other fields stay. |
+| Replaced a source file's bytes | Replaces the doc with a new one made from the new file, and re-points the docs that reference it. |
+| Only touched a file (new mtime, same bytes) | Nothing. |
+| Added a record | Creates it. |
+| Removed a record | Deletes its doc. |
+| Renamed a record's `_key` | Deletes the old doc and creates a new one: a new key is a new record. |
+| Removed a field, a group's child, or a locale from a record | Empties it on the doc. |
+| Deleted a seeded doc in the admin | Recreates it, and re-points the docs that reference it. |
+| Edited a seeded doc in the admin | Keeps your edit until the seed changes that same field. |
+
+An `update` run aims for the database a `reset` with the same seed files would leave, without the
+rebuild. A run that fails half-way keeps what it wrote; run it again once the seed is fixed and it
+carries on from there.
+
+Set the project default with `options.mode`, or pick a mode per run:
+
+| Entry point | Per-run mode |
+| --- | --- |
+| Admin | **"Seed your database"** runs `update`; **"Reset and reseed"** runs `reset` |
+| HTTP | `POST /api/seed?mode=reset` |
+| CLI | `payload seed --mode reset` |
+| Code | `seed({ payload, options, mode: 'reset' })` |
+
 <Callout type="warn">
-  Every entry point is **destructive**. It clears the seeded collections before recreating them — and
-  the queued Payload Jobs with them, since a job enqueued before the reseed references docs that no
-  longer exist (jobs enqueued *by* the seeding itself survive). Run it on purpose. Leave
-  `ENABLE_SEED` unset in production.
+  `reset` is **destructive**. It clears the seeded collections before recreating them, including docs
+  you made by hand in those collections. It clears queued Payload Jobs too, since a job enqueued before
+  the reset references docs that no longer exist. Leave `ENABLE_SEED` unset in production.
+</Callout>
+
+<Callout type="info">
+  **First `update` on an existing database?** The plugin tracks what it seeded in a hidden
+  `seed-state` collection. A database seeded by an older version has no tracking, so `update` stops with a
+  `400` instead of creating duplicates. Run `reset` once. See
+  [Troubleshooting](/docs/plugins/payload-seed/troubleshooting).
 </Callout>
 
 export const runNodes = [
   { id: 'trigger', kind: 'start', label: 'Trigger a seed', detail: 'admin button, POST /api/seed, or the CLI — seed() in code skips the gate', x: 300, y: 0 },
   { id: 'gate', kind: 'check', label: "ENABLE_SEED === 'true'?", x: 300, y: 170 },
   { id: 'refuse', kind: 'result', label: '403 — nothing runs', detail: 'leave it unset in production and the surface is inert', x: 20, y: 330 },
-  { id: 'validate', label: 'Build + validate the model', detail: 'every ref resolves, no unknown field, no duplicate _key — issues collected and thrown at once (400)', x: 300, y: 330 },
-  { id: 'clear', label: 'Clear the seeded collections', detail: 'destructive — delete hooks fire so external assets clean up; queued Payload Jobs are cleared too (stale after a reseed)', x: 300, y: 520 },
-  { id: 'create', label: 'Create docs in dependency order', detail: 'topo-sorted by ref() edges — cycles broken via deferred fields', x: 300, y: 690 },
-  { id: 'finish', kind: 'store', label: 'Globals last, then one revalidation flush', detail: 'returns { created, order, deferred, skipped }', x: 300, y: 860 },
+  { id: 'validate', label: 'Build + validate the model', detail: 'every ref resolves, every t() sits on a localized field, no unknown field, no duplicate _key — issues collected and thrown at once (400)', x: 300, y: 330 },
+  { id: 'mode', kind: 'check', label: 'Which mode?', x: 300, y: 520 },
+  { id: 'clear', label: 'Clear the seeded collections', detail: 'reset only — delete hooks fire so external assets clean up; queued Payload Jobs are cleared too', x: 20, y: 690 },
+  { id: 'compare', label: 'Compare with what was seeded', detail: 'update only — each record against its stored hash, file fingerprint and refs', x: 580, y: 690 },
+  { id: 'create', label: 'Write docs in dependency order', detail: 'create or update, then one write per extra locale — unchanged records are skipped', x: 300, y: 880 },
+  { id: 'finish', kind: 'store', label: 'Globals last, then one revalidation flush', detail: 'returns { mode, created, updated, unchanged, deleted, changed, … }', x: 300, y: 1050 },
 ]
 
 export const runEdges = [
   { from: 'trigger', to: 'gate' },
   { from: 'gate', to: 'refuse', label: 'no', fromSide: 'left' },
   { from: 'gate', to: 'validate', label: 'yes' },
-  { from: 'validate', to: 'clear' },
+  { from: 'validate', to: 'mode' },
+  { from: 'mode', to: 'clear', label: 'reset', fromSide: 'left' },
+  { from: 'mode', to: 'compare', label: 'update', fromSide: 'right' },
   { from: 'clear', to: 'create' },
+  { from: 'compare', to: 'create' },
   { from: 'create', to: 'finish' },
 ]
 
-<Flow nodes={runNodes} edges={runEdges} height={860} />
+<Flow nodes={runNodes} edges={runEdges} height={1050} />
 
 ## The four entry points
 
@@ -55,19 +104,22 @@ export const runEdges = [
 
 ## Admin button
 
-The friendliest path: a **"Seed your database"** button in the admin header. The plugin registers it
-for you — set `ENABLE_SEED=true`, then click it. It POSTs to `/api/seed` as the logged-in user and
-reports success (or the error) inline.
+The friendliest path: two buttons in the admin header. The plugin registers them for you — set
+`ENABLE_SEED=true`, then click one. Each POSTs to `/api/seed` as the logged-in user and reports the
+counts (or the error) in a toast.
+
+- **"Seed your database"** runs `update` straight away.
+- **"Reset and reseed"** runs `reset`, and asks for a second click to confirm.
 
 ```ts
 // payload.config.ts
 seedPlugin({ definitions: [media, services, posts] })
 ```
 
-When `ENABLE_SEED` isn't set, the button doesn't render at all — environments where the endpoint would
-refuse anyway never show it.
+When `ENABLE_SEED` isn't set, the buttons don't render at all — environments where the endpoint would
+refuse anyway never show them.
 
-**Best for:** local development and demos — the quickest way to reseed while you build.
+**Best for:** local development and demos — the quickest way to apply a seed change while you build.
 
 ## HTTP endpoint
 
@@ -85,17 +137,21 @@ pass:
 # Send your Payload auth cookie or API key (here: an API key on the `users` collection).
 curl -X POST https://your-app.com/api/seed \
   -H 'Authorization: users API-Key <your-api-key>'
-# 200 → { "success": true, "created": { "media": 3, "services": 2, "posts": 1 }, "order": [ … ] }
+# 200 → { "success": true, "mode": "update", "created": {}, "updated": { "posts": 1 }, "unchanged": { "media": 3, "services": 2 }, … }
+
+# Wipe the seeded collections and recreate them:
+curl -X POST 'https://your-app.com/api/seed?mode=reset' \
+  -H 'Authorization: users API-Key <your-api-key>'
 ```
 
 ### Responses
 
 | Status | Body | When |
 | --- | --- | --- |
-| `200` | `{ success, created, collections, globals, order, deferred, skipped }` | Seed ran and committed. Carries a `message` instead of counts when no definitions are registered. |
-| `400` | `{ error, issues }` | Validation failed — bad ref, duplicate `_key`, unknown field or slug. The same named, collected issues the engine produces, so you can fix them without digging through server logs. |
+| `200` | `{ success, mode, created, updated, unchanged, deleted, changed, collections, globals, order, deferred, skipped }` | Seed ran. Also carries a `message` when no definitions are registered. |
+| `400` | `{ error, issues }` | Validation failed — bad ref, duplicate `_key`, unknown field or slug, a misplaced `t()`. Also an unknown `?mode=`, and an `update` on a database that isn't tracked yet. The same named, collected issues the engine produces, so you can fix them without digging through server logs. |
 | `403` | `{ error }` | The gate is closed (`ENABLE_SEED` ≠ `"true"`), **or** the caller didn't pass `access.run`. The `error` string tells you which. |
-| `500` | `{ error: 'Error seeding data.' }` | Any other failure. It's logged server-side; internals never reach the client. |
+| `500` | `{ error: 'Error seeding data.', issues? }` | A write failed mid-run; `issues` names the doc and the reason. Anything else is logged server-side and never reaches the client. |
 
 <Callout type="info">
   **Which `403` is it?** Read the `error` string — the two denials word themselves differently.
@@ -117,9 +173,14 @@ HTTP, no auth, just a terminal. Wire a script and run it with the switch on:
 
 ```bash
 ENABLE_SEED=true pnpm seed
+# [payload-seed] seeding documents (mode: update)...
+# [payload-seed] updating 'posts:launch'
+# [payload-seed] seed complete (update): 0 created, 1 updated, 5 unchanged, 0 deleted.
+
+ENABLE_SEED=true pnpm seed --mode reset
 # [payload-seed] clearing collections...
-# [payload-seed] seeding documents...
-# [payload-seed] seed complete.
+# [payload-seed] seeding documents (mode: reset)...
+# [payload-seed] seed complete (reset): 6 created, 0 updated, 0 unchanged, 0 deleted.
 ```
 
 <Callout type="warn">
@@ -129,7 +190,8 @@ ENABLE_SEED=true pnpm seed
   unaffected (they run in the app's own runtime).
 </Callout>
 
-**Best for:** a terminal, or a pre-deploy CI step that seeds before the app serves traffic.
+**Best for:** a terminal, or a pre-deploy CI step that seeds before the app serves traffic. On a fresh
+database `update` creates everything, so the same command works for the first run and every run after.
 
 ## Programmatic
 
@@ -145,24 +207,38 @@ import config from '@payload-config'
 const payload = await getPayload({ config })
 const result = await seed({ payload, options: { definitions: [media, services, posts] } })
 
-result.created  // → { media: 3, services: 2, posts: 1 }              (created docs per collection)
-result.order    // → ['media:hero', 'services:consulting', 'posts:launch']  (topo-sorted create order)
-result.deferred // → fields created null to break a ref cycle, set in the second pass
-result.skipped  // → [{ slug, reason }] definitions skipped this run (disabled / custom.seedDisabled)
+result.created   // → { media: 3, services: 2, posts: 1 }  (docs created per collection)
+result.unchanged // → {}                                    (docs skipped because nothing changed)
+result.order     // → ['media:hero', 'services:consulting', 'posts:launch']  (topo-sorted write order)
+result.deferred  // → fields created null to break a ref cycle, set in the second pass
+result.skipped   // → [{ slug, reason }] definitions skipped this run (disabled / custom.seedDisabled)
+
+// Start from a clean slate — what a test usually wants:
+await seed({ payload, options: { definitions: [media, services, posts] }, mode: 'reset' })
 ```
+
+<Callout type="info">
+  `update` needs the `seed-state` collection, so the config you pass to `getPayload` must include
+  `seedPlugin()`. Without it, `update` throws and `reset` runs untracked.
+</Callout>
 
 ### `SeedResult` fields
 
-`seed()` returns `{ created, collections, globals, order, deferred, skipped }` — the same shape the
-endpoint response carries (alongside `success: true`) and the source the CLI's completion log summarizes.
+`seed()` returns the same shape the endpoint response carries (alongside `success: true`) and the
+CLI's completion log summarizes.
 
 | Field | Type | What |
 | --- | --- | --- |
-| `created` | `Record<slug, number>` | Count of docs created per collection. |
+| `mode` | `'update' \| 'reset'` | The mode this run used. |
+| `created` | `Record<slug, number>` | Count of docs created per collection: new records, and docs replaced because their source file (or custom `id`) changed. |
+| `updated` | `Record<slug, number>` | Count of docs that had changed fields written in place, per collection. Always empty in `reset`. |
+| `unchanged` | `Record<slug, number>` | Count of docs skipped per collection because nothing changed. |
+| `deleted` | `Record<slug, number>` | Count of seeded docs deleted per collection because their record was removed. |
+| `changed` | `{ collections: string[]; globals: string[] }` | The slugs this run actually wrote. An after-seed listener invalidates these and nothing else. |
 | `collections` | `string[]` | Slugs of the collections seeded this run. |
 | `globals` | `string[]` | Slugs of the globals seeded this run. |
-| `order` | `string[]` | Topo-sorted create order, e.g. `['media:hero', 'services:consulting', 'posts:launch']`. |
+| `order` | `string[]` | Topo-sorted write order, e.g. `['media:hero', 'services:consulting', 'posts:launch']`. |
 | `deferred` | — | Fields created `null` to break a ref cycle, then set in the second pass. |
 | `skipped` | `[{ slug, reason }]` | Definitions skipped this run (their own `disabled`, or a collection's `custom.seedDisabled`). |
 
-Still destructive; call it deliberately. **Best for:** integration tests and migrations.
+**Best for:** integration tests and migrations.

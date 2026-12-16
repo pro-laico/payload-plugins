@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig, type CollectionConfig, type GlobalConfig } from 'payload'
+import { seedPlugin } from '@pro-laico/payload-seed'
 
 import { captureDestination } from './logCapture'
 import { lockMediaDeletesBeforeDelete } from './hooks/collection/mediaBeforeDelete'
@@ -85,5 +86,8 @@ export default buildConfig({
   logger: { options: { level: 'info' }, destination: captureDestination },
   collections: [Users, Things, Chickens, Eggs, Media, Flaky],
   globals: [Settings],
+  // No definitions here — each test hands `seed()` its own. The plugin is registered for the
+  // `seed-state` collection, which the default 'update' mode tracks seeded docs in.
+  plugins: [seedPlugin()],
   typescript: { outputFile: resolve(currentDir, 'payload-types.ts') },
 })

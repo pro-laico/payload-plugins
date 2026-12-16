@@ -251,9 +251,9 @@ database with a schema**. Payload pushes the schema for you in development, but 
 — it builds against its real database, with migrations run as part of the deploy.
 
 The example apps in this repo hold nothing but seed data, so they do the simpler equivalent: their
-`prebuild` runs the seed. That boots Payload outside production, which pushes the schema on the way,
-and leaves the build real content to prerender. Change the seed, reseed — there is nothing to
-migrate.
+`prebuild` runs the seed in `reset` mode. That boots Payload outside production, which pushes the
+schema on the way, and leaves the build real content to prerender. Change the seed, reseed — there
+is nothing to migrate.
 
 <Callout type="info">
   Payload Plugins is not affiliated with Payload CMS in any capacity.

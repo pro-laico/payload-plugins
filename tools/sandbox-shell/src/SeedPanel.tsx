@@ -20,11 +20,11 @@ export function SeedPanel({ seeded, counts = {}, note }: SeedPanelProps) {
   const seededEntries = Object.entries(counts).filter(([, n]) => n > 0)
   const totalDocs = seededEntries.reduce((sum, [, n]) => sum + n, 0)
 
-  const runSeed = async () => {
+  const runSeed = async (mode: 'update' | 'reset') => {
     setRunning(true)
     setError(null)
     try {
-      const res = await fetch('/api/seed', { method: 'POST', credentials: 'include' })
+      const res = await fetch(`/api/seed?mode=${mode}`, { method: 'POST', credentials: 'include' })
       if (res.ok) {
         location.reload()
         return
@@ -38,8 +38,9 @@ export function SeedPanel({ seeded, counts = {}, note }: SeedPanelProps) {
     setConfirming(false)
   }
 
-  // Reseed is destructive (the engine deletes seeded collections first) — two-click confirm.
-  const onReseed = () => (confirming ? void runSeed() : setConfirming(true))
+  // A reset is destructive (the engine deletes seeded collections first) — two-click confirm.
+  // It's the sandbox's "back to pristine": an update would keep whatever was edited in the admin.
+  const onReset = () => (confirming ? void runSeed('reset') : setConfirming(true))
 
   return (
     <div className="shell-card">
@@ -53,8 +54,11 @@ export function SeedPanel({ seeded, counts = {}, note }: SeedPanelProps) {
             <small className="shell-muted">{seededEntries.map(([slug, n]) => `${slug} ${n}`).join(' · ')}</small>
           </p>
           <div className="shell-row">
-            <button className="shell-btn shell-btn--danger" type="button" disabled={running} onClick={onReseed}>
-              {running ? 'Reseeding…' : confirming ? 'Reseed is destructive — click again to confirm' : 'Reseed'}
+            <button className="shell-btn" type="button" disabled={running} onClick={() => void runSeed('update')}>
+              {running ? 'Seeding…' : 'Seed changes'}
+            </button>
+            <button className="shell-btn shell-btn--danger" type="button" disabled={running} onClick={onReset}>
+              {confirming ? 'Reset is destructive — click again to confirm' : 'Reset and reseed'}
             </button>
             <a className="shell-btn shell-btn--ghost" href="/admin">
               Open admin →
@@ -66,7 +70,7 @@ export function SeedPanel({ seeded, counts = {}, note }: SeedPanelProps) {
           <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem' }}>Seed the database</h2>
           <ol className="shell-seed-steps">
             <li>
-              <button className="shell-btn" type="button" disabled={running} onClick={runSeed}>
+              <button className="shell-btn" type="button" disabled={running} onClick={() => void runSeed('update')}>
                 {running ? 'Seeding…' : 'Seed the database'}
               </button>
             </li>

@@ -72,6 +72,7 @@ export interface Config {
     icon: Icon;
     iconSet: IconSet;
     iconRequest: IconRequest;
+    'seed-state': SeedState;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -85,6 +86,7 @@ export interface Config {
     icon: IconSelect<false> | IconSelect<true>;
     iconSet: IconSetSelect<false> | IconSetSelect<true>;
     iconRequest: IconRequestSelect<false> | IconRequestSelect<true>;
+    'seed-state': SeedStateSelect<false> | SeedStateSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -227,6 +229,46 @@ export interface IconRequest {
   count?: number | null;
   firstRequestedAt?: string | null;
   lastRequestedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seed-state".
+ */
+export interface SeedState {
+  id: number;
+  scope: string;
+  key?: string | null;
+  docId?: string | null;
+  contentHash: string;
+  fieldNames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  locales?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fingerprint?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -491,6 +533,21 @@ export interface IconRequestSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seed-state_select".
+ */
+export interface SeedStateSelect<T extends boolean = true> {
+  scope?: T;
+  key?: T;
+  docId?: T;
+  contentHash?: T;
+  fieldNames?: T;
+  locales?: T;
+  fingerprint?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -604,6 +661,15 @@ declare module '@pro-laico/payload-seed' {
       'pages': 'home'
     }
     globals: never
+    localized: {
+      collections: {
+        'icon': never
+        'iconSet': never
+        'pages': never
+      }
+      globals: {
+      }
+    }
   }
 }
 

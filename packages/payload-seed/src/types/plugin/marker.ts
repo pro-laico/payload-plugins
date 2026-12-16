@@ -8,4 +8,6 @@ export interface PayloadSeedMarker {
   endpointPath: string
   /** The resolved assets root (`options.assetsDir`, default `'assets'`). */
   assetsDir: string
+  /** Slug of the hidden collection that tracks what was seeded, `'seed-state'`. */
+  stateSlug: string
 }

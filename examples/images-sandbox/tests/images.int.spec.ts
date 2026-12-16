@@ -336,7 +336,8 @@ describe('payload-images wiring', () => {
 
     // The same run the admin "Seed" button / the frontend demo trigger: uploads the three
     // sample photos into `images` (carrying focal points), then a page referencing one.
-    const result = await seed({ payload, options: seedOptions })
+    // A reset, not the default update, so the counts below are what one full run creates.
+    const result = await seed({ payload, options: seedOptions, mode: 'reset' })
     expect(result.created.images).toBe(3)
     expect(result.created.pages).toBe(1)
 

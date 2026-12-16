@@ -6,5 +6,5 @@ export const Media: CollectionConfig = {
   slug: 'media',
   access: { read: () => true },
   upload: true,
-  fields: [{ name: 'alt', type: 'text' }],
+  fields: [{ name: 'alt', type: 'text', localized: true }],
 }

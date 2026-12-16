@@ -5,7 +5,7 @@ description: "Boot the site against staging without editing .env.local, and see 
 
 Two things go wrong with environments in a Payload app. You edit `.env.local` to point at staging,
 forget, and spend an afternoon debugging seeded data that isn't there. Or worse: you don't forget,
-and `pnpm seed` wipes a real database.
+and `pnpm seed` writes to a real database.
 
 This plugin answers both — a wrapper that picks the environment at boot, and a panel that tells you
 which one you're in.

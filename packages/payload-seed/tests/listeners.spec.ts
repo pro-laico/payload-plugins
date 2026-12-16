@@ -2,7 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SeedResult } from '../src/types'
 import { afterSeedListeners, notifyAfterSeed, registerAfterSeedListener } from '../src/listeners'
 
-const result: SeedResult = { created: { posts: 2 }, collections: ['posts'], globals: ['header'], order: [], deferred: [], skipped: [] }
+const result: SeedResult = {
+  mode: 'update',
+  created: { posts: 2 },
+  updated: {},
+  unchanged: {},
+  deleted: {},
+  changed: { collections: ['posts'], globals: ['header'] },
+  collections: ['posts'],
+  globals: ['header'],
+  order: [],
+  deferred: [],
+  skipped: [],
+}
 
 describe('after-seed listeners', () => {
   beforeEach(() => {

@@ -45,7 +45,8 @@ describe('payload-fonts seeding (integration)', () => {
   })
 
   it('seeds typefaces from local files: native original upload → ref → subset → fontSet wiring', async () => {
-    const result = await seed({ payload, options: seedOptions })
+    // A reset, not the default update: the assertions below count what one full run creates.
+    const result = await seed({ payload, options: seedOptions, mode: 'reset' })
 
     // Six originals uploaded, then five typefaces created after them (the ref() edges order the graph).
     expect(result.created.fontOriginal).toBe(6)
@@ -146,8 +147,8 @@ describe('payload-fonts seeding (integration)', () => {
     expect(res.status).toBe(401)
   })
 
-  it('is idempotent — re-seeding clears (cascading the hidden uploads) and recreates', async () => {
-    await seed({ payload, options: seedOptions })
+  it('is idempotent — a reset clears (cascading the hidden uploads) and recreates', async () => {
+    await seed({ payload, options: seedOptions, mode: 'reset' })
     expect(await payload.find({ collection: 'font', limit: 0 }).then((r) => r.totalDocs)).toBe(5)
     expect(await payload.find({ collection: 'fontOriginal', limit: 0 }).then((r) => r.totalDocs)).toBe(6)
     expect(await payload.find({ collection: 'fontOptimized', limit: 0 }).then((r) => r.totalDocs)).toBe(6)

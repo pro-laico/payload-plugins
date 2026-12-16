@@ -5,7 +5,7 @@ description: "Bootstrap a Payload project with type-safe seed data — declare i
 
 `@pro-laico/payload-seed` declares your seed data in files, then orders, uploads, and creates it for you. Write the initial content a site ships with once, and the plugin resolves relationships and asset uploads so you never hit an empty reference or a bad upload order.
 
-It's a **bootstrap** tool — for the initial data a project stands up with, not day-to-day edits. A run uploads that content into your real storage and database (your DB, S3, Mux, and so on) instead of leaving it in the repo.
+A run uploads that content into your real storage and database (your DB, S3, Mux, and so on). Run it again as the project grows and only what you changed is written — files that are already uploaded stay where they are.
 
 ```bash
 pnpm add @pro-laico/payload-seed
@@ -16,17 +16,25 @@ pnpm add @pro-laico/payload-seed
 - **Typed seed helpers.** Write seed data for any collection or global with real type feedback — you and your AI tools get shape errors instead of guessing.
 - **Automatic relationship ordering.** Reference other seeded docs by handle; the engine creates them in dependency order, so references are never empty.
 - **Asset handling.** Attach a file to a seeded doc and the engine uploads it — natively, or through a sibling plugin's own ingest hook (Mux, and others).
+- **Fast re-runs.** A run only creates what's new and updates what changed. Hundreds of images you already uploaded are skipped.
+- **Localized content.** Give a localized field one value per locale, right where the field is.
 - **Seed anywhere.** Run from the admin button, the HTTP endpoint, the CLI, or in code.
 
 ## Requirements
 
 - **Payload CMS** — a Payload `^3` project. **No framework requirement**: zero `next/` imports and no `next` peer, so it runs in any Payload app, Next.js or not.
-- **`pnpm payload generate:types`** to activate typed refs. Without it, `ref()` keys fall back to runtime validation — still safe, just not checked at compile time.
+- **`pnpm payload generate:types`** to activate typed refs and `t()` checks. Without it, `ref()` keys and `t()` placement fall back to runtime validation — still safe, just not checked at compile time.
 - **`ENABLE_SEED=true`** to run the admin button, endpoint, or CLI. It's off by default.
 
+<Callout type="info">
+  The plugin adds one hidden collection, `seed-state`, to remember what it seeded. On Postgres or
+  SQLite with migrations, generate a migration after adding the plugin.
+</Callout>
+
 <Callout type="warn">
-  Every run is **destructive**. It clears each seeded collection before recreating it — a reset, not
-  an append. Never point it at data you want to keep, and never set `ENABLE_SEED` in production.
+  A run writes to your database. The default `update` mode only touches the docs the seed created;
+  `reset` mode **clears every seeded collection** first. Never set `ENABLE_SEED` in production. See
+  [Modes](/docs/plugins/payload-seed/running#modes).
 </Callout>
 
 ## Quickstart
@@ -139,8 +147,9 @@ export default buildConfig({
 **Generate types**
 
 Run `pnpm payload generate:types` to activate typed refs. The plugin injects a `SeedRegistry` into
-`payload-types.ts`, so every `ref('services', 'consulting')` is checked against your real `_key`s.
-Skip this and refs still work — they just fall back to runtime validation.
+`payload-types.ts`, so every `ref('services', 'consulting')` is checked against your real `_key`s,
+and every `t()` against your localized fields. Skip this and both still work — they just fall back
+to runtime validation.
 
 ```bash
 pnpm payload generate:types
@@ -162,6 +171,9 @@ ENABLE_SEED=true
 You can also run the seed from the CLI (`ENABLE_SEED=true pnpm payload seed`) or by POSTing to
 `/api/seed`. See [Running the seed](/docs/plugins/payload-seed/running) for all four entry points.
 
+Change a seed file and click the button again: only the records you changed are written. To wipe the
+seeded collections and start over, click **"Reset and reseed"**.
+
 <Callout type="info">
   On Payload 3.85.1 or older with Node 23.5+, the CLI dies at boot with `ENOENT … node:crypto`.
   Upgrade Payload, or use the admin button or endpoint instead — see
@@ -176,15 +188,15 @@ You can also run the seed from the CLI (`ENABLE_SEED=true pnpm payload seed`) or
 <Cards>
 
 <Card title="Writing seeds" href="/docs/plugins/payload-seed/writing-seeds">
-  `defineSeed`, records and `_key`, collections, globals, tokens, and where files live.
+  `defineSeed`, records and `_key`, collections, globals, tokens, localized fields, and where files live.
 </Card>
 
 <Card title="Running the seed" href="/docs/plugins/payload-seed/running">
-  The four entry points — admin button, HTTP endpoint, CLI, and programmatic — with response shapes.
+  Update and reset modes, and the four entry points — admin button, HTTP endpoint, CLI, and programmatic.
 </Card>
 
 <Card title="Advanced" href="/docs/plugins/payload-seed/advanced">
-  Custom ingestion, disabled seeds, how a run works, and disabling revalidation.
+  Custom ingestion, disabled seeds, how a run decides what to write, and disabling revalidation.
 </Card>
 
 <Card title="Reference" href="/docs/plugins/payload-seed/reference">
@@ -192,7 +204,7 @@ You can also run the seed from the CLI (`ENABLE_SEED=true pnpm payload seed`) or
 </Card>
 
 <Card title="Troubleshooting" href="/docs/plugins/payload-seed/troubleshooting">
-  Symptom-first fixes — the `ENABLE_SEED` gate, missing files, circular refs, and the `node:crypto` CLI crash on older Payload.
+  Symptom-first fixes — the `ENABLE_SEED` gate, an untracked database, missing files, circular refs, and the `node:crypto` CLI crash on older Payload.
 </Card>
 
 </Cards>

@@ -1,9 +1,20 @@
+import type { SeedMode } from '../plugin/mode'
 import type { DeferredField } from '../graph/graph'
 
 /** What a seed run returns (and `POST /api/seed` sends back alongside `success: true`). */
 export interface SeedResult {
-  /** Docs created per collection slug. */
+  /** The mode this run used. */
+  mode: SeedMode
+  /** Docs created per collection slug - new records, and docs replaced because their source file (or custom id) changed. */
   created: Record<string, number>
+  /** Docs that had changed fields written in place, per collection slug (always empty in `'reset'` mode). */
+  updated: Record<string, number>
+  /** Docs left alone per collection slug because their record, file and refs were unchanged. */
+  unchanged: Record<string, number>
+  /** Seeded docs deleted per collection slug because their record was removed from its definition. */
+  deleted: Record<string, number>
+  /** What this run actually wrote — the slugs an after-seed listener needs to invalidate. */
+  changed: { collections: string[]; globals: string[] }
   /** Slugs of the collections seeded this run. */
   collections: string[]
   /** Slugs of the globals seeded this run. */

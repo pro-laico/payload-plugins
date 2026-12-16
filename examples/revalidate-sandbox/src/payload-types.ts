@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     services: Service;
     posts: Post;
+    'seed-state': SeedState;
     icon: Icon;
     iconSet: IconSet;
     iconRequest: IconRequest;
@@ -97,6 +98,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    'seed-state': SeedStateSelect<false> | SeedStateSelect<true>;
     icon: IconSelect<false> | IconSelect<true>;
     iconSet: IconSetSelect<false> | IconSetSelect<true>;
     iconRequest: IconRequestSelect<false> | IconRequestSelect<true>;
@@ -243,6 +245,46 @@ export interface Post {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seed-state".
+ */
+export interface SeedState {
+  id: number;
+  scope: string;
+  key?: string | null;
+  docId?: string | null;
+  contentHash: string;
+  fieldNames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  locales?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fingerprint?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -797,6 +839,21 @@ export interface PostsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seed-state_select".
+ */
+export interface SeedStateSelect<T extends boolean = true> {
+  scope?: T;
+  key?: T;
+  docId?: T;
+  contentHash?: T;
+  fieldNames?: T;
+  locales?: T;
+  fingerprint?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "icon_select".
  */
 export interface IconSelect<T extends boolean = true> {
@@ -1108,6 +1165,19 @@ declare module '@pro-laico/payload-seed' {
       'services': 'consulting' | 'implementation'
     }
     globals: 'site-settings'
+    localized: {
+      collections: {
+        'icon': never
+        'iconSet': never
+        'images': never
+        'media': never
+        'posts': never
+        'services': never
+      }
+      globals: {
+        'site-settings': never
+      }
+    }
   }
 }
 

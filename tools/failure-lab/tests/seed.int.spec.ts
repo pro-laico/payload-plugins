@@ -197,11 +197,11 @@ describe('runtime failures (SeedRunError — mid-run writes that die)', () => {
       'media' as never,
       (({ file }: { file: (n: string) => unknown }) => [{ _key: 'ok', _file: file('ok.txt'), alt: 'A fine file' }]) as never,
     )
-    // First run seeds normally; the second must clear it — with deletes simulated as failing.
+    // First run seeds normally; a reset must then clear it — with deletes simulated as failing.
     await seed({ payload, options: { definitions: [media] as never } })
     clearLogs()
     flags.lockMediaDeletes = true
-    await seed({ payload, options: { definitions: [media] as never } })
+    await seed({ payload, options: { definitions: [media] as never }, mode: 'reset' })
 
     const warn = warnMessages().find((w) => w.includes('could not clear'))
     expect(warn).toBeTruthy()
@@ -210,5 +210,25 @@ describe('runtime failures (SeedRunError — mid-run writes that die)', () => {
     expect(warn).toContain('simulated storage outage: delete rejected') // the actual cause
     expect(warn).toContain('STALE docs') // tells the operator what state they're in + what to do
     record('un-clearable doc (partial wipe)', warn ?? '(no warning captured!)')
+  })
+})
+
+// Keep this LAST — it strips the tracking state, so every update run after it would be refused too.
+describe("mode 'update' refusals (before anything is written)", () => {
+  it('a database with seeded docs but no tracking state is refused, naming the collections and the way out', async () => {
+    // What a database seeded by a version without update mode looks like: docs in a seeded collection, nothing tracked.
+    await payload.delete({ collection: 'seed-state' as never, where: { id: { exists: true } } })
+    const before = await payload.count({ collection: 'things' as never })
+    expect(before.totalDocs).toBeGreaterThan(0)
+
+    const things = defineSeed('things' as never, (() => [{ _key: 'fresh', title: 'Fresh Thing' }]) as never)
+    const e = await expectSeedError(SeedValidationError, [things])
+    expect(e.message).toContain("seed can't run in mode 'update'")
+    expect(e.issues[0]).toContain('nothing is tracked yet')
+    expect(e.issues[0]).toContain(`things (${before.totalDocs})`)
+    expect(e.issues[0]).toContain('payload seed --mode reset')
+    // Refused up front: no duplicate landed beside the untracked docs.
+    expect((await payload.count({ collection: 'things' as never })).totalDocs).toBe(before.totalDocs)
+    record('update on an untracked database', ...e.issues)
   })
 })

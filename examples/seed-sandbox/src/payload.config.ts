@@ -26,12 +26,14 @@ export default buildConfig({
   collections: [Users, Media, Services, Posts],
   globals: [SiteSettings],
   editor: lexicalEditor(),
+  // Two locales, so the seeds can show `t()`: one value per locale on a `localized: true` field.
+  localization: { locales: ['en', 'es'], defaultLocale: 'en', fallback: true },
   secret: process.env.PAYLOAD_SECRET || 'dev-secret-change-me',
   // payload-types.ts is committed for SQLite (numeric ids). A MongoDB run would regenerate it with
   // string ids, so dev skips the rewrite there.
   typescript: { outputFile: resolve(currentDir, 'payload-types.ts'), autoGenerate: !isMongo },
   // Dev pushes the schema; nothing here self-migrates. These apps hold nothing but seed data, so
-  // `prebuild` seeds — which boots Payload outside production, pushing the schema on the way and
+  // `prebuild` seeds (a reset) — which boots Payload outside production, pushing the schema on the way and
   // giving `next build` real content to prerender. Change the seed, reseed; there is no migration.
   db: isMongo ? mongooseAdapter({ url: databaseURI }) : sqliteAdapter({ client: { url: databaseURI } }),
   sharp,

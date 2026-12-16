@@ -1,5 +1,5 @@
 export { default, seedPlugin } from './plugin'
-export type { SeedPluginOptions } from './types'
+export type { SeedMode, SeedOptions, SeedPluginOptions } from './types'
 
 export type { EndpointAccess } from './_kit'
 export type { SeedAccessOptions } from './types'
@@ -13,8 +13,8 @@ export { defineSeed } from './defineSeed'
 export type { SeedRegistry } from './types'
 
 export type { SeedTokens } from './types'
-export type { FileToken, Ref } from './types'
-export { file, isFileToken, isRef, ref } from './refs'
+export type { FileToken, Localized, Ref, SeedLocale } from './types'
+export { file, isFileToken, isLocalized, isRef, ref, t } from './refs'
 export type { CollectionSeedData, GlobalSeedData, WithRefs } from './types'
 
 export { seed } from './engine/run'

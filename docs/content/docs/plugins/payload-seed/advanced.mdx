@@ -1,6 +1,6 @@
 ---
 title: "Advanced"
-description: "Route assets through a collection's own ingest hook, skip seeds that can't run in an environment, and keep bulk seeding from firing revalidation — plus how the engine orders and creates everything."
+description: "Route assets through a collection's own ingest hook, skip seeds that can't run in an environment, and keep bulk seeding from firing revalidation — plus how the engine orders its writes and decides what changed."
 ---
 
 This page covers the parts you reach for once the basics work: sending an asset through a
@@ -41,7 +41,7 @@ export const seedAssetMarker = [
     description: `Set on the collection's custom.seedAsset. true uses the defaults below; pass an object to override them.`,
     options: [
       { name: 'sourceField', type: 'string', default: "'source'", description: `The field the engine sets to { file, ...options } for the collection's ingest hook to read.` },
-      { name: 'subdir', type: 'string', default: '<collection slug>', description: `Source-file folder under assetsDir. Override per-collection with the plugin's assetSubDirs.` },
+      { name: 'subdir', type: 'string', default: '<collection slug>', description: `Source-file folder under assetsDir. Left unset, the plugin's assetSubDirs entry for the collection decides, then the slug. Set here, it wins over assetSubDirs.` },
     ],
   },
 ]
@@ -52,6 +52,13 @@ The engine auto-discovers the marker from the live config — nothing to registe
 never imports payload-seed. The doc then seeds like any other (`_file` + `ref()`). Collections whose asset
 is a plain upload (payload-fonts' `fontOriginal`, payload-images' `image`) need **no** marker. See
 [payload-mux → Seeding](/docs/plugins/payload-mux) for a worked example.
+
+<Callout type="info">
+  An ingest hook runs when a doc is created. So when an `update` run finds a changed source file (or
+  changed `file()` options) on a `custom.seedAsset` collection, it deletes the doc and creates a new
+  one, then re-points the docs that reference it. A change to the record's other fields is an
+  ordinary in-place update and does not ingest again.
+</Callout>
 
 ## Disabled seeds
 
@@ -69,7 +76,7 @@ needs API credentials to ingest a clip. The **collection declares it** instead:
 The engine **skips** that definition (warning with the reason) and **drops** any optional field whose
 `ref()` points at it — a *required* ref is a hard error. The definition stays registered, so types
 don't change with the environment. Set the env vars and the next run seeds it and fills the dropped
-refs back in.
+refs back in. While a definition is skipped, an `update` run leaves the docs it seeded earlier alone.
 
 To gate a definition yourself, `defineSeed` takes the same flag directly:
 
@@ -92,7 +99,8 @@ you're debugging or curious.
 ### What a seed run does
 
 Trigger a seed from any entry point and the engine runs the same fixed sequence — starting from your
-in-memory `defineSeed` output and ending with a fully-populated database:
+in-memory `defineSeed` output and ending with a database that matches it. The steps marked *reset* or
+*update* only run in that [mode](/docs/plugins/payload-seed/running#modes):
 
 <Steps>
 
@@ -109,8 +117,10 @@ definition are dropped (required ones error).
 **Validate**
 
 Every `ref` targets a real collection and resolves to a seeded doc, every `_file` sits on an upload or
-`custom.seedAsset` collection, no duplicate `_key` within a collection, no unknown top-level fields. All
-issues are collected and thrown at once, naming the collection, `_key`, and field.
+`custom.seedAsset` collection, every `t()` is the whole value of a localized field and uses configured
+locales (with the default locale present on a required field), no duplicate `_key` within a
+collection, no unknown top-level fields. All issues are collected
+and thrown at once, naming the collection, `_key`, and field.
 </Step>
 
 <Step>
@@ -121,32 +131,125 @@ references. A cycle is broken by deferring an optional field; an all-required cy
 </Step>
 
 <Step>
-**Clear the seeded collections**
+**Clear the seeded collections** *(reset)*
 
 Upload collections and any collection with delete hooks clear via `payload.delete` so those hooks fire
-(e.g. external-asset cleanup); plain collections are wiped directly.
+(e.g. external-asset cleanup); plain collections are wiped directly. Queued Payload Jobs and the
+tracking rows for those collections go with them.
 </Step>
 
 <Step>
-**Create docs in dependency order**
+**Compare with what was seeded** *(update)*
 
-Resolve each doc's `ref` tokens to real ids and deliver its `_file` — a native upload, or a source-field
-value for a `custom.seedAsset` collection's ingest hook. A field deferred to break a cycle is created null.
+Load the tracking rows and check which tracked docs still exist. Each record is then one of: new,
+changed, or unchanged. See [How update decides](#how-update-decides).
+</Step>
+
+<Step>
+**Write docs in dependency order**
+
+Create each new doc and write the changed fields of each changed one; skip the rest. Resolve the
+doc's `ref` tokens to real ids and deliver its `_file` — a native upload, or a source-field value for
+a `custom.seedAsset` collection's ingest hook. A field deferred to break a cycle is created null.
+</Step>
+
+<Step>
+**Write the other locales**
+
+A doc is written in the default locale first. Each other locale its `t()` tokens use is then one
+follow-up update, carrying the fields that hold a value for that locale. See
+[How locales are written](#how-locales-are-written).
 </Step>
 
 <Step>
 **Resolve deferred references**
 
-If a cycle was broken, set each deferred field now that every doc exists — one `update` per deferred field.
+If a cycle was broken, set the deferred fields now that every doc exists — one `update` per doc.
 </Step>
 
 <Step>
 **Update globals**
 
-Last, after every doc exists — resolving their refs too.
+Last, after every doc exists — resolving their refs too. An `update` run skips a global whose data
+and refs are unchanged.
+</Step>
+
+<Step>
+**Delete what was removed** *(update)*
+
+A tracked doc whose record is gone from a definition that still seeds is deleted. This happens
+before the writes where it can, so a record that takes over a removed one's unique value (a renamed
+`_key` that keeps its slug) finds it free. A doc that something still requires goes after the writes.
 </Step>
 
 </Steps>
+
+### How update decides
+
+The plugin registers a hidden collection, `seed-state`, with one row per seeded record and per seeded
+global. A row holds the doc's id, a hash of the record, a hash per field it wrote, the locales it
+wrote, and a fingerprint of the source file. An `update` run writes a record only when one of these
+is true:
+
+| Check | Changed when |
+| --- | --- |
+| **The doc** | There is no row for the record's `_key`, or the doc the row points at no longer exists. The doc is created. |
+| **The data** | The record's hash differs from the row's. The hash covers the record as you wrote it: a `ref()` counts as its collection and `_key`, so the hash is the same on every database. |
+| **The file** | The source file's bytes differ, or its `file()` name or options do. Matching size and modified time are trusted without reading the file; otherwise the bytes are hashed, so a checkout that only moves the modified time uploads nothing. |
+| **The refs** | A doc this record references was recreated during this run and has a new id. |
+
+What the run then writes depends on what changed:
+
+- **Changed data is written in place, field by field.** Only the fields whose value differs from the
+  last run are sent, so the doc keeps its id, and everything else on it stays: an edit you made in
+  the admin, or a value a hook worked out when the doc was created. A field inside a group counts on
+  its own.
+- **What the record no longer sets is emptied.** A field, a group's child, or a locale you removed
+  from the seed is cleared on the doc (a field with a static `defaultValue` goes back to it), so the
+  doc ends up as a `reset` would leave it. A required field can't be emptied and keeps its value.
+- **A changed source file replaces the doc.** The old doc is deleted and a new one is created from the
+  new file, with a new id; every doc and global that references it is re-pointed. Plugins work a file
+  out when its doc is created (image metadata, optimized fonts, a Mux asset), so a fresh doc is the
+  only way to be sure all of it is redone. The same goes for a record whose custom `id` changed.
+
+Three things `update` leaves alone, on purpose:
+
+- **Docs the seed never created.** Only tracked docs are updated or deleted.
+- **A field you edited in the admin**, until the seed changes that same field.
+- **A definition that isn't seeding this run** — skipped, or taken out of `definitions`. Its docs and
+  rows stay. Put it back and the next run picks up where it left off.
+
+<Callout type="info">
+  `update` compares seed files, not the database. It can't see a change the record doesn't show: a
+  new image size or hook in your collection config, or a value built fresh on every run
+  (`new Date()`, a random id), which reads as a change every time. Run a `reset` when you want the
+  database rebuilt from scratch.
+</Callout>
+
+A few edges worth knowing:
+
+- **A unique value can't move between two seeded docs in one run.** Swapping the slugs of two records
+  updates them one at a time, and the first write collides. The error says so; run a `reset`.
+- **Two runs don't overlap.** A second run started while one is in flight (a double click, a script
+  next to the admin button) waits for the first. This holds inside one process: don't run the CLI
+  against a database a running server is seeding.
+- **A run that dies is picked up by the next one.** Each doc is tracked as soon as it exists, and
+  marked unfinished until its locales and deferred references are written.
+
+### How locales are written
+
+Payload stores one locale per write, so a record with `t()` tokens is one write for the default
+locale and one more for each other locale it uses. Four rules decide what those extra writes carry:
+
+| Value in the seed | What the other locale gets |
+| --- | --- |
+| `t()` with a value for the locale | That value. |
+| `t()` without one, or a plain value | Nothing: the field reads through your config's `fallback`. |
+| The same, on a **required** field | The default locale's value. Payload validates each locale on its own and would reject the write without it. |
+| Nothing for a locale the last run wrote | The field is emptied in that locale (an `update` run). |
+
+Array and block rows keep their ids across locales, so a localized field inside a row lines up in
+every language. A localized array is different: each locale has its own rows.
 
 ### How typed refs are generated
 
@@ -156,15 +259,48 @@ with no import**, exactly like Payload's generated `GeneratedTypes`, so `ref('se
 is checked against your real `_key`s. Without codegen, refs fall back to runtime validation: safe
 either way, fully safe with it.
 
+For a localized config the registry also records the default locale, and for every seeded collection
+and global the fields marked `localized: true`:
+
+```ts
+// payload-types.ts (generated)
+declare module '@pro-laico/payload-seed' {
+  interface SeedRegistry {
+    collections: { posts: 'launch'; media: 'hero' | 'logo' }
+    globals: 'site-settings'
+    defaultLocale: 'en'
+    localized: {
+      collections: { posts: 'title' | 'sections.heading'; media: 'alt' }
+      globals: { 'site-settings': never }
+    }
+  }
+}
+```
+
+`defineSeed` reads it to accept a `t()` on those fields only, and to ask a required field's `t()`
+for the default locale. A path names the fields on the way down: a row adds no index and a block no
+slug. So when two blocks of one blocks field share a field name and only one of them is localized,
+the types accept a `t()` on both, and the validation before the run catches the wrong one. A config
+without `localization` lists no field, so any `t()` is a type error.
+
 ## Disable revalidation
 
 The engine sets `context: { disableRevalidate: true }` on every create, update, and delete. Have your
 `afterChange` / `afterDelete` revalidation hooks check for it and skip, so a bulk seed doesn't fire a
-revalidation per doc:
+revalidation per doc. To invalidate once at the end instead, register an after-seed listener and
+read `result.changed` — the collections and globals the run actually wrote:
 
 ```ts
 export const revalidatePost: CollectionAfterChangeHook = ({ doc, context }) => {
   if (!context.disableRevalidate) revalidatePath(`/posts/${doc.slug}`)
   return doc
 }
+
+registerAfterSeedListener('my-app', (result) => {
+  if (result.changed.collections.includes('posts')) revalidateTag('posts')
+})
 ```
+
+[`@pro-laico/payload-revalidate`](/docs/plugins/payload-revalidate) and
+[`@pro-laico/payload-images`](/docs/plugins/payload-images) already do this. A run that changed
+nothing flushes nothing.

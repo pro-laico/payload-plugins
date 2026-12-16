@@ -89,6 +89,7 @@ export interface Config {
     font: Font;
     fontOriginal: FontOriginal;
     fontOptimized: FontOptimized;
+    'seed-state': SeedState;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -120,6 +121,7 @@ export interface Config {
     font: FontSelect<false> | FontSelect<true>;
     fontOriginal: FontOriginalSelect<false> | FontOriginalSelect<true>;
     fontOptimized: FontOptimizedSelect<false> | FontOptimizedSelect<true>;
+    'seed-state': SeedStateSelect<false> | SeedStateSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -671,6 +673,46 @@ export interface FontOptimized {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seed-state".
+ */
+export interface SeedState {
+  id: number;
+  scope: string;
+  key?: string | null;
+  docId?: string | null;
+  contentHash: string;
+  fieldNames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  locales?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fingerprint?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1217,6 +1259,21 @@ export interface FontOptimizedSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seed-state_select".
+ */
+export interface SeedStateSelect<T extends boolean = true> {
+  scope?: T;
+  key?: T;
+  docId?: T;
+  contentHash?: T;
+  fieldNames?: T;
+  locales?: T;
+  fingerprint?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1436,6 +1493,25 @@ declare module '@pro-laico/payload-seed' {
       'testimonials': 'cedar-hill' | 'foundry' | 'riverside'
     }
     globals: 'fontSet' | 'site-settings'
+    localized: {
+      collections: {
+        'font': never
+        'fontOriginal': never
+        'icon': never
+        'iconSet': never
+        'images': never
+        'mux-video': never
+        'payload-folders': never
+        'projects': never
+        'services': never
+        'team': never
+        'testimonials': never
+      }
+      globals: {
+        'fontSet': never
+        'site-settings': never
+      }
+    }
   }
 }
 

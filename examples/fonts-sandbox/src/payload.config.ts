@@ -26,7 +26,7 @@ export default buildConfig({
   // string ids, so dev skips the rewrite there.
   typescript: { outputFile: resolve(currentDir, 'payload-types.ts'), autoGenerate: !isMongo },
   // Dev pushes the schema; nothing here self-migrates. These apps hold nothing but seed data, so
-  // `prebuild` seeds — which boots Payload outside production, pushing the schema on the way and
+  // `prebuild` seeds (a reset) — which boots Payload outside production, pushing the schema on the way and
   // giving `next build` real content to prerender. Change the seed, reseed; there is no migration.
   db: isMongo ? mongooseAdapter({ url: databaseURI }) : sqliteAdapter({ client: { url: databaseURI } }),
   sharp,

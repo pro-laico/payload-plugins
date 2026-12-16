@@ -173,11 +173,12 @@ export function DevToolbarClient({ tests, links }: { tests: TestMeta[]; links: D
     })
   }, [])
 
-  const runSeed = async () => {
+  // 'update' writes only what changed; 'reset' wipes the seeded collections first (the confirmed path).
+  const runSeed = async (mode: 'update' | 'reset') => {
     setSeeding(true)
     setSeedError(null)
     try {
-      const res = await fetch('/api/seed', { method: 'POST', credentials: 'include' })
+      const res = await fetch(`/api/seed?mode=${mode}`, { method: 'POST', credentials: 'include' })
       if (res.ok) {
         setConfirming(false)
         setSeeding(false)
@@ -478,14 +479,19 @@ export function DevToolbarClient({ tests, links }: { tests: TestMeta[]; links: D
                       </p>
                     )}
                     <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        className={`pdt-btn ${seed.seeded ? 'pdt-btn-danger' : 'pdt-btn-primary'}`}
-                        disabled={seeding}
-                        onClick={() => (seed.seeded && !confirming ? setConfirming(true) : void runSeed())}
-                      >
-                        {seeding ? 'Seeding…' : confirming ? 'Destructive — click again' : seed.seeded ? 'Reseed' : 'Seed the database'}
+                      <button type="button" className="pdt-btn pdt-btn-primary" disabled={seeding} onClick={() => void runSeed('update')}>
+                        {seeding ? 'Seeding…' : seed.seeded ? 'Seed changes' : 'Seed the database'}
                       </button>
+                      {seed.seeded ? (
+                        <button
+                          type="button"
+                          className="pdt-btn pdt-btn-danger"
+                          disabled={seeding}
+                          onClick={() => (confirming ? void runSeed('reset') : setConfirming(true))}
+                        >
+                          {confirming ? 'Destructive — click again' : 'Reset and reseed'}
+                        </button>
+                      ) : null}
                       {confirming ? (
                         <button type="button" className="pdt-btn" onClick={() => setConfirming(false)}>
                           Cancel
@@ -494,8 +500,8 @@ export function DevToolbarClient({ tests, links }: { tests: TestMeta[]; links: D
                     </div>
                     {!seed.enabled ? (
                       <p className="pdt-note">
-                        Set <span className="pdt-code">ENABLE_SEED=true</span> in <span className="pdt-code">.env.local</span> — the seed wipes
-                        seeded collections, so it's off by default.
+                        Set <span className="pdt-code">ENABLE_SEED=true</span> in <span className="pdt-code">.env.local</span> — the seed writes
+                        to your database, so it's off by default.
                       </p>
                     ) : null}
                     <p className="pdt-note" style={{ marginBottom: 0 }}>

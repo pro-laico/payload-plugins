@@ -1,5 +1,6 @@
 export type * from './model'
 export type * from './graph'
+export type * from './state'
 export type * from './tokens'
 export type * from './plugin'
 export type * from './results'

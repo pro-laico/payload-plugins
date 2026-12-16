@@ -99,6 +99,14 @@ describe('after-seed listener', () => {
     expect(updateTag).not.toHaveBeenCalled()
   })
 
+  it('follows what an update run changed, not what it merely seeded', async () => {
+    registerImageSeedListener('images')
+    await run({ created: {}, collections: ['images', 'pages'], changed: { collections: ['pages'], globals: [] } })
+    expect(updateTag).not.toHaveBeenCalled()
+    await run({ created: {}, collections: ['images', 'pages'], changed: { collections: ['images'], globals: [] } })
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith('payload-images')
+  })
+
   it('keeps the listeners other plugins already registered', async () => {
     const other = vi.fn()
     Reflect.set(globalThis, SLOT, { 'pro-laico/payload-revalidate': other })

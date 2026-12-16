@@ -1,14 +1,15 @@
 import type { CollectionSlug, GlobalSlug } from 'payload'
 
-import { file, ref } from './refs'
+import { file, ref, t } from './refs'
 import type { DefinitionFor, ExactFor, SeedDisabledMarker, SeedTokens, ShapeFor } from './types'
 
-const tokens = { ref, file }
+const tokens = { ref, file, t }
 
 /** Declare the seed data for one collection or global; the slug decides which. A collection builder
  * returns an array of records (each with a unique `_key`, plus `_file` for upload collections); a global
  * builder returns one data object. Records are typed against your generated Payload types, with
- * relationship fields widened to accept `ref()` tokens. Pass the result to `seedPlugin({ definitions })`.
+ * relationship fields widened to accept `ref()` tokens and every field widened to accept a `t()` token
+ * (one value per locale, for `localized: true` fields). Pass the result to `seedPlugin({ definitions })`.
  *
  * `opts.disabled` skips the definition at seed time without unregistering it (a string becomes the
  * warning's reason), so the generated ref types stay stable.

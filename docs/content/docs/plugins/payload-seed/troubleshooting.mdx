@@ -1,6 +1,6 @@
 ---
 title: "Troubleshooting"
-description: "Fix a stuck seed fast — the seed button that won't show, the destructive reset, the `node:crypto` CLI crash, and stale typed refs, each symptom-first."
+description: "Fix a stuck seed fast — the seed button that won't show, an update that refuses to run, the `node:crypto` CLI crash, and stale typed refs, each symptom-first."
 ---
 
 When a seed misbehaves, find your symptom below. Each entry leads with what you see, then the cause, then the fix.
@@ -18,15 +18,39 @@ When a seed misbehaves, find your symptom below. Each entry leads with what you 
 
   The admin button and `POST /api/seed` are unaffected either way — they run in the app's own runtime, so reach for either while the CLI is blocked. See [Running the seed](/docs/plugins/payload-seed/running).
 
-- **Nothing runs; endpoint and CLI return `403`.** The `ENABLE_SEED` kill switch is off. The endpoint and CLI no-op unless `ENABLE_SEED` is exactly `"true"`, and the admin button isn't even rendered. Set it per-environment while iterating, and never set it in production.
+- **Nothing runs; the endpoint returns `403` and the CLI exits with `Seeding is disabled`.** The `ENABLE_SEED` kill switch is off. The endpoint and CLI no-op unless `ENABLE_SEED` is exactly `"true"`, and the admin button isn't even rendered. Set it per-environment while iterating, and never set it in production.
 
   <Callout type="warn">
-    The in-code `seed()` is the exception — it skips the gate, so it will wipe whatever database it's handed. Guard your script and test setup accordingly.
+    The in-code `seed()` is the exception — it skips the gate, so it will write to whatever database it's handed, and `mode: 'reset'` will wipe its seeded collections. Guard your script and test setup accordingly.
   </Callout>
 
-- **A re-run wiped data you wanted to keep.** Every run is destructive. A seed clears each collection it touches before recreating it — a reset, not an append. Re-running wipes and rebuilds, so never point it at data you want to keep.
+- **The seed stops with `seed can't run in mode 'update'` … `nothing is tracked yet`.** The database holds docs in seeded collections, but the plugin has no record of seeding them — an older version of the plugin seeded it, or the `seed-state` rows were deleted. `update` can't tell which docs are the seed's, so it refuses instead of creating duplicates. Run one `reset` (`payload seed --mode reset`, `POST /api/seed?mode=reset`, or **"Reset and reseed"**). It clears those collections, recreates them, and tracks them; `update` works from then on.
 
-- **A doc didn't get its file; the log says `_file '…' not found`.** The source file isn't under `<assetsDir>/<subdir>/`. The engine logs the miss and keeps going — the doc is still created (and an upload collection that requires a file may then error downstream). Watch the logs for typos. The subdir defaults to the collection slug; override it with `assetSubDirs`. See [Where files live](/docs/plugins/payload-seed/writing-seeds#where-files-live).
+- **The seed stops with `mode 'update' needs the 'seed-state' collection`.** You called `seed()` against a Payload config that doesn't include `seedPlugin()`, so the tracking collection doesn't exist. Add `seedPlugin()` to that config, or pass `mode: 'reset'`.
+
+- **A table for `seed-state` is missing after upgrading.** The plugin adds that collection. In development Payload pushes the schema for you; on Postgres or SQLite with migrations, generate and run a migration.
+
+- **A re-run wiped data you wanted to keep.** That was a `reset`: it clears each seeded collection before recreating it, hand-made docs included. The default `update` mode only touches docs the seed created. Check `options.mode` in your config and any `--mode reset` / `?mode=reset` in your scripts. See [Modes](/docs/plugins/payload-seed/running#modes).
+
+- **You changed something and the run says everything is unchanged.** An `update` run writes a record only when its data, its source file, or a doc it references changed. A change the record doesn't show — a new image size in the collection config, a hook — isn't one. Run a `reset` to rebuild from scratch. See [How update decides](/docs/plugins/payload-seed/advanced#how-update-decides).
+
+- **An edit you made in the admin came back, or went away.** `update` leaves a field of a seeded doc alone until the seed changes that same field; then the seed's value is written over your edit. A `reset` always rewrites everything.
+
+- **A record is updated on every run though you didn't touch it.** Its data is different each time the seed files are evaluated: a `new Date()`, a random id, a generated value. Use fixed values in seed data.
+
+- **A doc got a new id after you swapped its source file.** That is how `update` handles a changed file: the doc is replaced, so every plugin hook that works on a new upload runs again, and the docs that referenced it are re-pointed. On a SQL database the new file can get a suffixed filename (`hero-1.jpg`) when the old doc could not be deleted first.
+
+- **A run fails with `Value must be unique` in `update` mode.** A unique value is moving between two seeded docs (two records swapped slugs), or a hand-made doc already holds it. `update` edits docs one at a time, so the first write collides. Run a `reset`, or remove the hand-made doc.
+
+- **Validation says `t() on '…', which is not localized`.** A `t()` must be the whole value of a field marked `localized: true`. Add `localized: true` to the field, or pass a plain value. The same check catches a `t()` inside another `t()`, an unknown locale code, a required field's `t()` without the default locale, and a `t()` used when the config has no `localization`. See [Localized fields](/docs/plugins/payload-seed/writing-seeds#localized-fields).
+
+- **TypeScript rejects a `t()` on a field you just made localized**, with `this field is not localized, so it takes a plain value and not a t()`. The types know which fields are localized from the last `generate:types`. Run it again. If the field really isn't localized, add `localized: true` to it or pass a plain value.
+
+- **TypeScript rejects a `t()` on a required field** with `Localized<…, "es">` not assignable to `Localized<…, "en">`. A required field's `t()` must carry the default locale, because the doc is created in that locale first. Add a value for it.
+
+- **A translation is missing in one locale.** A locale you leave out of a `t()` is not written; it reads through your config's `fallback`. Add the locale to the `t()` to store a value for it.
+
+- **A doc didn't get its file; the log says `_file '…' not found`.** The source file isn't under `<assetsDir>/<subdir>/`. The engine logs the miss and keeps going — a new doc is still created (and an upload collection that requires a file may then error downstream), and an existing doc keeps the file it already has. Watch the logs for typos. The subdir defaults to the collection slug; override it with `assetSubDirs`. See [Where files live](/docs/plugins/payload-seed/writing-seeds#where-files-live).
 
 - **A hard error names a cycle like `posts:a -> authors:b -> posts:a`.** Two docs reference each other on required fields. The engine breaks a cycle by deferring one side's `ref` and setting it in a second pass once both docs exist — but that field has to be **optional** (it's created null first). A cycle where every ref sits on a *required* field can't be deferred. Make one side optional to break it.
 

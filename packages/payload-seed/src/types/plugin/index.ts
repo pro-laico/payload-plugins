@@ -1,3 +1,4 @@
+export type * from './mode'
 export type * from './marker'
 export type * from './options'
 export type * from './runArgs'

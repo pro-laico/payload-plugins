@@ -16,3 +16,6 @@ node_modules
 .env
 .env*.local
 *.tsbuildinfo
+
+# The locale lab (src/locale.config.ts) uploads here.
+/media-locale/

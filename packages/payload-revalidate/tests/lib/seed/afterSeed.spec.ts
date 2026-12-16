@@ -71,6 +71,25 @@ describe('seedBusts', () => {
   it('returns nothing for an empty run', () => {
     expect(seedBusts(state(), { created: {} })).toEqual([])
   })
+
+  it('busts only what the run changed when the result says so', () => {
+    const result: SeedResultLike = {
+      created: {},
+      collections: ['posts', 'faqs'],
+      globals: ['header', 'footer'],
+      changed: { collections: ['faqs'], globals: ['footer'] },
+    }
+    expect(
+      seedBusts(state(), result)
+        .map((b) => b.tag)
+        .sort(),
+    ).toEqual(['faqs', 'faqs:draft', 'global:footer', 'global:footer:draft', 'all'].sort())
+  })
+
+  it('busts nothing for an update run that changed nothing', () => {
+    const result: SeedResultLike = { created: {}, collections: ['posts'], globals: ['header'], changed: { collections: [], globals: [] } }
+    expect(seedBusts(state(), result)).toEqual([])
+  })
 })
 
 describe('registerSeedListener', () => {

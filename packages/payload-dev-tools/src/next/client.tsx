@@ -12,11 +12,12 @@ export function SeedCard({ seed, adminRoute }: { seed: SeedSnapshot; adminRoute:
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<SeedError | null>(null)
 
-  const runSeed = async () => {
+  // 'update' writes only what changed; 'reset' wipes the seeded collections first (the confirmed path).
+  const runSeed = async (mode: 'update' | 'reset') => {
     setRunning(true)
     setError(null)
     try {
-      const res = await fetch('/api/seed', { method: 'POST', credentials: 'include' })
+      const res = await fetch(`/api/seed?mode=${mode}`, { method: 'POST', credentials: 'include' })
       if (res.ok) {
         setConfirming(false)
         router.refresh()
@@ -59,14 +60,19 @@ export function SeedCard({ seed, adminRoute }: { seed: SeedSnapshot; adminRoute:
         </tbody>
       </table>
       <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-        <button
-          type="button"
-          className={`pdtp-btn ${seed.seeded ? 'pdtp-btn-danger' : 'pdtp-btn-primary'}`}
-          disabled={running}
-          onClick={() => (seed.seeded && !confirming ? setConfirming(true) : void runSeed())}
-        >
-          {running ? 'Seeding…' : confirming ? 'Destructive — click again' : seed.seeded ? 'Reseed' : 'Seed the database'}
+        <button type="button" className="pdtp-btn pdtp-btn-primary" disabled={running} onClick={() => void runSeed('update')}>
+          {running ? 'Seeding…' : seed.seeded ? 'Seed changes' : 'Seed the database'}
         </button>
+        {seed.seeded ? (
+          <button
+            type="button"
+            className="pdtp-btn pdtp-btn-danger"
+            disabled={running}
+            onClick={() => (confirming ? void runSeed('reset') : setConfirming(true))}
+          >
+            {confirming ? 'Destructive — click again' : 'Reset and reseed'}
+          </button>
+        ) : null}
         {confirming ? (
           <button type="button" className="pdtp-btn" onClick={() => setConfirming(false)}>
             Cancel
@@ -75,8 +81,8 @@ export function SeedCard({ seed, adminRoute }: { seed: SeedSnapshot; adminRoute:
       </div>
       {!seed.enabled ? (
         <p className="pdtp-note">
-          Set <span className="pdtp-code">ENABLE_SEED=true</span> in <span className="pdtp-code">.env.local</span> — the seed wipes seeded
-          collections, so it's off by default.
+          Set <span className="pdtp-code">ENABLE_SEED=true</span> in <span className="pdtp-code">.env.local</span> — the seed writes to your
+          database, so it's off by default.
         </p>
       ) : null}
       <p className="pdtp-note">

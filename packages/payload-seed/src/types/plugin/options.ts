@@ -1,5 +1,6 @@
 import type { CollectionSlug } from 'payload'
 
+import type { SeedMode } from './mode'
 import type { EndpointAccess } from '../../_kit'
 import type { SeedDefinition } from '../definitions/definitions'
 
@@ -12,12 +13,13 @@ export interface SeedAccessOptions {
 
 /** Options for `seedPlugin()` — also accepted by `seed({ options })`. */
 export interface SeedPluginOptions {
-  /** Register nothing when false — no command, endpoint, button, or type augmentation. Default `true`. */
+  /** Register nothing when false — no command, endpoint, button, state collection, or type augmentation. Default `true`. */
   enabled?: boolean
   /** Your `defineSeed` exports. Feeds both the seed run and the typed `SeedRegistry`. */
   definitions?: SeedDefinition[]
   /** Everything else.
    *
+   * - `mode`
    * - `assetsDir`
    * - `assetSubDirs`
    * - `access` */
@@ -26,6 +28,9 @@ export interface SeedPluginOptions {
 
 /** The plugin's own knobs (`SeedPluginOptions.options`). */
 export interface SeedOptions {
+  /** The mode a run uses when none is passed. `'update'` (default) only writes what changed;
+   * `'reset'` clears the seeded collections and recreates everything. */
+  mode?: SeedMode
   /** Root for `_file` source files, relative to the project. Default `'assets'`. */
   assetsDir?: string
   /** Per-collection subdirectory under `assetsDir`. Defaults to the collection slug, e.g. `{ media: 'images' }` to read `assets/images/`. */
@@ -41,6 +46,7 @@ export interface ResolvedSeedOptions {
   enabled: boolean
   definitions: SeedDefinition[] | undefined
   options: {
+    mode: SeedMode
     assetsDir: string
     assetSubDirs: Partial<Record<CollectionSlug, string>>
     access: { run: EndpointAccess | undefined }

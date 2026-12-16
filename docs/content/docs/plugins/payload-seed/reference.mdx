@@ -6,18 +6,19 @@ description: "Plugin options, environment variables, CLI commands, endpoints, an
 ## Plugin options
 
 `seedPlugin(options?)` is the single entry point. One call registers the `payload seed` command,
-the `POST /api/seed` endpoint, the admin button, and the type augmentation that checks your refs. It
-does nothing useful without `definitions`.
+the `POST /api/seed` endpoint, the admin buttons, the `seed-state` collection, and the type
+augmentation that checks your refs. It does nothing useful without `definitions`.
 
 export const options = [
-  { name: 'enabled', type: 'boolean', default: 'true', description: `When false, the plugin registers nothing: no command, endpoint, button, or type augmentation. This is a build-time switch — to turn seeding itself off at runtime, leave ENABLE_SEED unset (it already is by default).` },
+  { name: 'enabled', type: 'boolean', default: 'true', description: `When false, the plugin registers nothing: no command, endpoint, button, state collection, or type augmentation. This is a build-time switch — to turn seeding itself off at runtime, leave ENABLE_SEED unset (it already is by default).` },
   { name: 'definitions', type: 'SeedDefinition[]', description: `The seed definitions: your defineSeed exports. The same array feeds the seed run and the typed SeedRegistry injected into payload-types.ts. Omit it and the seed runs but warns there is nothing to do. Kept at the root — it's what the plugin is.` },
   {
     name: 'options',
     type: 'SeedOptions',
     description: `The plugin's own knobs.`,
     options: [
-      { name: 'assetsDir', type: 'string', default: "'assets'", description: `The assets root where _file source files live, relative to the project root. A native upload's file is looked up under its per-collection subdir (see assetSubDirs) then the root; providers look under their own subdir.` },
+      { name: 'mode', type: "'update' | 'reset'", default: "'update'", description: `The mode a run uses when none is passed. update creates what is new, updates what changed in place, skips the rest, and deletes the doc of a removed record. reset clears every seeded collection first and recreates everything. Override per run with --mode, ?mode=, the admin buttons, or seed({ mode }). See Modes.` },
+      { name: 'assetsDir', type: 'string', default: "'assets'", description: `The assets root where _file source files live, relative to the project root. A file is looked up under its collection's subdir (see assetSubDirs), then directly under the root.` },
       { name: 'assetSubDirs', type: 'Partial<Record<CollectionSlug, string>>', default: '{}', description: `Per-collection subdirectory (under assetsDir) for a collection's _file source files. Defaults to the collection slug (media resolves under assets/media/), so a folder named after the collection just works. Set an entry to use a different folder name, e.g. { media: 'images' } or { fontOriginal: 'font' }.` },
       {
         name: 'access',
@@ -32,9 +33,9 @@ export const options = [
 ]
 
 <Callout type="info">
-  **The admin button is always registered.** It is double-guarded already — the button renders `null`
-  and `POST /api/seed` 403s unless `ENABLE_SEED=true`, so `ENABLE_SEED` is the real switch. Because the
-  button is wired by string path, regenerate the admin import map with `pnpm payload generate:importmap`
+  **The admin buttons are always registered.** They are double-guarded already — they render `null`
+  and `POST /api/seed` 403s unless `ENABLE_SEED=true`, so `ENABLE_SEED` is the real switch. Because
+  they are wired by string path, regenerate the admin import map with `pnpm payload generate:importmap`
   after adding the plugin.
 </Callout>
 
@@ -59,6 +60,7 @@ seedPlugin({
   enabled: true,
   // definitions: [media, services, posts], // no default; your seed.ts exports
   options: {
+    mode: 'update', // or 'reset' to clear the seeded collections on every run
     assetsDir: 'assets',
     assetSubDirs: {}, // default folder per collection is its slug; override here, e.g. { media: 'images' }
     // access: {
@@ -76,42 +78,55 @@ seedPlugin({
 
 | Variable | Default | What |
 | --- | --- | --- |
-| `ENABLE_SEED` | unset | Must equal `"true"` to run the endpoint, CLI, or admin button. Off by default; never set it in production. |
+| `ENABLE_SEED` | unset | Must equal `"true"` to run the endpoint, CLI, or admin buttons. Off by default; never set it in production. |
 
 ## CLI commands
 
 | Command | What |
 | --- | --- |
-| `payload seed` | Run the seed over the Local API. Gated by `ENABLE_SEED=true`. |
+| `payload seed` | Run the seed over the Local API in the configured mode (`update` by default). Gated by `ENABLE_SEED=true`. |
+| `payload seed --mode reset` | Same, in the given mode: `update` or `reset`. `--mode=reset` works too. |
 
 ## Endpoints
 
 | Route | What |
 | --- | --- |
-| `POST /api/seed` | Run the seed over HTTP. Requires `ENABLE_SEED=true` (the kill-switch, checked first) **and** a caller `options.access.run` admits (any logged-in user by default; see [Gating endpoints](../conventions#gating-endpoints)). See [Running the seed](/docs/plugins/payload-seed/running). |
+| `POST /api/seed` | Run the seed over HTTP in the configured mode. `?mode=update` or `?mode=reset` picks one for this call; any other value is a `400`. Requires `ENABLE_SEED=true` (the kill-switch, checked first) **and** a caller `options.access.run` admits (any logged-in user by default; see [Gating endpoints](../conventions#gating-endpoints)). See [Running the seed](/docs/plugins/payload-seed/running). |
 
 ## Exports
 
 | Export | From | What |
 | --- | --- | --- |
 | `seedPlugin` | `@pro-laico/payload-seed` | The plugin factory. |
-| `SeedPluginOptions` | `@pro-laico/payload-seed` | The `seedPlugin()` / `seed()` options type — `{ enabled?, definitions?, options? }`. |
+| `SeedPluginOptions` / `SeedOptions` | `@pro-laico/payload-seed` | The `seedPlugin()` / `seed()` options type — `{ enabled?, definitions?, options? }` — and the type of its `options` key. |
+| `SeedMode` | `@pro-laico/payload-seed` | `'update' \| 'reset'`. |
 | `SeedAccessOptions` | `@pro-laico/payload-seed` | The `options.access` gate-map shape: `{ run? }`. |
 | `EndpointAccess` | `@pro-laico/payload-seed` | The endpoint-gate function type `(req) => boolean \| Promise<boolean>`; see [Gating endpoints](../conventions#gating-endpoints). |
-| `readSeedMarker` | `@pro-laico/payload-seed` | `readSeedMarker(config)` returns the typed `config.custom.payloadSeed` — `{ options, endpointPath, assetsDir }` — so a script can resolve the configured paths off a live config instead of restating them. |
+| `readSeedMarker` | `@pro-laico/payload-seed` | `readSeedMarker(config)` returns the typed `config.custom.payloadSeed` — `{ options, endpointPath, assetsDir, stateSlug }` — so a script can resolve the configured paths off a live config instead of restating them. |
 | `PayloadSeedMarker` | `@pro-laico/payload-seed` | The marker's type — the shape `readSeedMarker` returns. |
 | `defineSeed` | `@pro-laico/payload-seed` | Declare a collection's seed records or a global's seed data (inferred from the slug; one default export per `seed.ts`). |
-| `seed` | `@pro-laico/payload-seed` | Run the seed from a script / test / migration (see [Running the seed](/docs/plugins/payload-seed/running)). |
-| `SeedResult` | `@pro-laico/payload-seed` | What `seed()` returns — `{ created, collections, globals, order, deferred, skipped }`. |
+| `seed` | `@pro-laico/payload-seed` | `seed({ payload, req?, options?, mode? }): Promise<SeedResult>` — run the seed from a script / test / migration (see [Running the seed](/docs/plugins/payload-seed/running)). |
+| `SeedResult` | `@pro-laico/payload-seed` | What `seed()` returns — `{ mode, created, updated, unchanged, deleted, changed, collections, globals, order, deferred, skipped }`. |
 | `registerAfterSeedListener` / `AfterSeedListener` | `@pro-laico/payload-seed` | Register a callback (and its type) that runs after every seed, `(result, { payload, req })` — a cross-package channel a sibling plugin can hook without importing the run. |
-| `SeedRunError` / `SeedValidationError` | `@pro-laico/payload-seed` | The error classes the engine throws — a create failure, and collected validation issues (the `400`'s `issues`). |
-| `ref` / `file` / `isRef` / `isFileToken` | `@pro-laico/payload-seed` | The token constructors + type guards, for code that builds seed data *outside* a builder callback (unit tests, composed fragments). Inside a builder, use the supplied tokens. |
-| `SeedTokens` / `WithRefs` / `CollectionSeedData` / `GlobalSeedData` | `@pro-laico/payload-seed` | Types for seed helpers composed across files: type a fragment's `{ ref, file }` parameter, widen generated data types to accept `Ref` tokens. |
-| `Ref` / `FileToken` | `@pro-laico/payload-seed` | The token value types themselves. |
-| `SeedRegistry` | `@pro-laico/payload-seed` | Augmentable interface `generate:types` fills in, so `ref()` keys are checked. Not imported by name. |
-| `SeedButton` | `@pro-laico/payload-seed/components/SeedButton` | The admin **Seed your database** button (always registered, wired via the import map). Server component — renders nothing unless `ENABLE_SEED` is `"true"`. |
+| `SeedRunError` / `SeedValidationError` | `@pro-laico/payload-seed` | The error classes the engine throws — a write that failed mid-run, and issues collected before any write (the `400`'s `issues`): invalid seed data, or an `update` the database isn't ready for. |
+| `ref` / `file` / `t` / `isRef` / `isFileToken` / `isLocalized` | `@pro-laico/payload-seed` | The token constructors + type guards, for code that builds seed data *outside* a builder callback (unit tests, composed fragments). Inside a builder, use the supplied tokens. |
+| `SeedTokens` / `WithRefs` / `CollectionSeedData` / `GlobalSeedData` | `@pro-laico/payload-seed` | Types for seed helpers composed across files: type a fragment's `{ ref, file, t }` parameter, widen generated data types to accept `Ref` and `Localized` tokens. `CollectionSeedData<slug>` and `GlobalSeedData<slug>` accept a `t()` only on that slug's localized fields; `WithRefs<T>` doesn't know the slug and accepts one on any field. |
+| `Ref` / `FileToken` / `Localized` / `SeedLocale` | `@pro-laico/payload-seed` | The token value types themselves, and the locale-code type `t()` accepts (your configured locales once types are generated). |
+| `SeedRegistry` | `@pro-laico/payload-seed` | Augmentable interface `generate:types` fills in: the seeded `_key`s, the default locale, and each seeded collection's and global's localized fields, so `ref()` keys and `t()` placement are checked. Not imported by name. |
+| `SeedButton` | `@pro-laico/payload-seed/components/SeedButton` | The admin **Seed your database** and **Reset and reseed** buttons (always registered, wired via the import map). Server component — renders nothing unless `ENABLE_SEED` is `"true"`. Props: `endpoint?`, `mode?` (which mode the first button runs; default `'update'`). |
 
 ## Collections & globals
 
-`payload-seed` registers no collections of its own — it seeds the ones you already have. Declare seed
-records and globals with `defineSeed`; see [Writing seeds](/docs/plugins/payload-seed/writing-seeds).
+`payload-seed` seeds the collections and globals you already have. Declare seed records and globals
+with `defineSeed`; see [Writing seeds](/docs/plugins/payload-seed/writing-seeds).
+
+It registers one collection of its own:
+
+| Slug | What |
+| --- | --- |
+| `seed-state` | One row per seeded record and per seeded global: the doc's id, a hash of the record, a hash per field written, the locales written, and the source file's fingerprint. Hidden from the admin, closed to the REST and GraphQL APIs, and read and written only by the engine. See [How update decides](/docs/plugins/payload-seed/advanced#how-update-decides). |
+
+<Callout type="info">
+  On Postgres or SQLite with migrations, adding the plugin (or upgrading from a version without it) needs a migration for
+  this collection. Deleting its rows is safe: the next `update` run then asks for one `reset`.
+</Callout>

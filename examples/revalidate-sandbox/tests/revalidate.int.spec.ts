@@ -21,7 +21,8 @@ const bustedTags = (event: RevalidateEvent): string[] => event.busted.map((b) =>
 
 beforeAll(async () => {
   payload = await getPayload({ config })
-  await seed({ payload, options: seedOptions })
+  // A reset: every seeded slug is rewritten, so the after-seed flush below covers all of them.
+  await seed({ payload, options: seedOptions, mode: 'reset' })
 })
 
 afterAll(async () => {

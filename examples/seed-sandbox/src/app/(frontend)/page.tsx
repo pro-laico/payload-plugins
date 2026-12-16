@@ -14,7 +14,8 @@ export default function HomePage() {
       lead={
         <>
           A minimal Payload app for <code>@pro-laico/payload-seed</code>: declarative seed definitions with cross-file <code>ref()</code> edges,
-          native uploads via <code>_file</code>, a seeded global, and a circular reference resolved in a second pass.
+          native uploads via <code>_file</code>, translations via <code>t()</code>, a seeded global, and a circular reference resolved in a
+          second pass.
         </>
       }
     >

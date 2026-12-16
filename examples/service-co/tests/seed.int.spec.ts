@@ -34,7 +34,8 @@ describe('service-co — all plugins seed together', () => {
       await payload.db.deleteMany({ collection: slug, req, where: {} })
     }
 
-    result = await seed({ payload, options: seedOptions })
+    // A reset: the assertions below count what one full run creates, whatever the test database held.
+    result = await seed({ payload, options: seedOptions, mode: 'reset' })
   })
 
   afterAll(async () => {
@@ -183,13 +184,23 @@ describe('service-co — all plugins seed together', () => {
     expect(settings.showreel ?? null).toBeNull()
   })
 
+  it('an update run over the freshly seeded database writes nothing', async () => {
+    const again = await seed({ payload, options: seedOptions })
+    expect(again.mode).toBe('update')
+    expect(again.created).toEqual({})
+    expect(again.updated).toEqual({})
+    expect(again.deleted).toEqual({})
+    expect(again.changed).toEqual({ collections: [], globals: [] })
+    expect(again.unchanged).toEqual(result.created)
+  })
+
   // Keep this LAST — it reruns the whole seed, so every doc id above changes.
-  it('reseeds cleanly over a populated database (dependents cleared before their dependencies)', async () => {
+  it('resets cleanly over a populated database (dependents cleared before their dependencies)', async () => {
     // The case a fresh-DB run can't catch: the previous run's projects still reference images
     // (a required in-array upload is NOT NULL with an ON DELETE SET NULL FK on sqlite), so
     // clearing images FIRST used to fail those deletes and strand stale docs. The engine now
     // clears in reverse creation order — dependents go first.
-    const second = await seed({ payload, options: seedOptions })
+    const second = await seed({ payload, options: seedOptions, mode: 'reset' })
     expect(Object.keys(second.created).length).toBeGreaterThan(0)
 
     for (const [slug, count] of [

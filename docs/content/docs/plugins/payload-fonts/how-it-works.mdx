@@ -174,4 +174,4 @@ export const fontSet = defineSeed('fontSet', ({ ref }) => ({
 
 </Tabs>
 
-A reseed clears the `fontOriginal` and `font` collections via `payload.delete`, so the cascade removes the old originals + optimized too (idempotent). See the [seed plugin docs](/docs/plugins/payload-seed) for the full reference.
+A seed run in `reset` mode clears the `fontOriginal` and `font` collections via `payload.delete`, so the cascade removes the old originals + optimized too (idempotent). The default `update` mode leaves unchanged fonts alone. See the [seed plugin docs](/docs/plugins/payload-seed) for the full reference.

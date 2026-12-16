@@ -41,15 +41,18 @@ read needs a schema, and Payload only pushes one outside production (`db-sqlite`
 `NODE_ENV !== 'production'`). Since these apps hold nothing but seed data, `prebuild` simply seeds:
 
 ```jsonc
-"prebuild": "cross-env ENABLE_SEED=true pnpm payload seed"
+"prebuild": "cross-env ENABLE_SEED=true pnpm payload seed --mode reset"
 ```
 
 That boots Payload outside production — pushing the schema on the way — and leaves the build real
 content to prerender instead of an empty database. `pnpm build` works on a fresh clone with no `.db`
 file, and CI needs no environment beyond the repo. `pnpm dev` is unchanged.
 
-Two things follow. **A build reseeds**, which is destructive by design — the seeded collections are
-wiped and rewritten, so don't keep anything in an example database you aren't willing to lose. And
+Two things follow. **A build resets**, which is destructive by design — `--mode reset` wipes the
+seeded collections and rewrites them, so every build starts from the same content and a database
+seeded by an older version needs no manual step. Don't keep anything in an example database you
+aren't willing to lose. (`pnpm seed` in an example runs the default `update` mode, which only writes
+what changed.) And
 the build opts into `ENABLE_SEED` explicitly rather than relying on `.env.local`, which is gitignored
 and absent in CI; the guard still protects the endpoint and the admin button everywhere else.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { file, ref } from '../../src/refs'
+import { file, ref, t } from '../../src/refs'
 import type { BuiltModel } from '../../src/types'
 import { SeedValidationError, validateModel } from '../../src/engine/validate'
 
@@ -121,6 +121,26 @@ describe('validateModel', () => {
       validateModel({ model, collectionSlugs: slugs, globalSlugs, fileCollections, fieldNames: new Map([['services', new Set(['title'])]]) }),
     ).not.toThrow()
     expect(() => run(model)).not.toThrow() // no fieldNames → field check skipped
+  })
+
+  it('flags a t() when localization is off, and an unknown locale when it is on', () => {
+    const model: BuiltModel = {
+      collections: [{ slug: 'posts', records: [{ key: 'p', data: { title: t({ en: 'a', de: 'b' }) } }] }],
+      globals: [],
+    }
+    expect(() => validateModel({ model, collectionSlugs: slugs, globalSlugs, fileCollections, locales: false })).toThrow(/no localization/)
+    expect(() => validateModel({ model, collectionSlugs: slugs, globalSlugs, fileCollections, locales: ['en', 'es'] })).toThrow(
+      /unknown locale\(s\) 'de'/,
+    )
+    expect(() => run(model)).not.toThrow() // no locales supplied → t() checks skipped
+  })
+
+  it('resolves a ref inside a t()', () => {
+    const model: BuiltModel = {
+      collections: [{ slug: 'posts', records: [{ key: 'p', data: { hero: t({ en: ref('media', 'ghost') }) } }] }],
+      globals: [],
+    }
+    expect(() => run(model)).toThrow(/no seeded 'media' doc has _key 'ghost'/)
   })
 
   it('aggregates multiple issues into one SeedValidationError', () => {

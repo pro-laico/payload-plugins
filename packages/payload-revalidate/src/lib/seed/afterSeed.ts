@@ -6,7 +6,11 @@ const AFTER_SEED_SLOT = Symbol.for('pro-laico.payload-seed.afterSeed')
 
 export const seedBusts = (state: SeedFlushState, result: SeedResultLike): Bust[] => {
   const { tags, lists, extraTags, rules } = state
-  const slugs = new Set<string>([...Object.keys(result.created ?? {}), ...(result.collections ?? [])])
+  // `changed` narrows the flush to what the run wrote; an older payload-seed reports only what it seeded.
+  const slugs = new Set<string>(
+    result.changed ? (result.changed.collections ?? []) : [...Object.keys(result.created ?? {}), ...(result.collections ?? [])],
+  )
+  const globals = result.changed ? (result.changed.globals ?? []) : (result.globals ?? [])
   const busts: Bust[] = []
   for (const slug of slugs) {
     for (const scope of [undefined, ...(lists[slug] ?? [])]) {
@@ -15,7 +19,7 @@ export const seedBusts = (state: SeedFlushState, result: SeedResultLike): Bust[]
     for (const tag of extraTags[slug] ?? []) busts.push({ tag, reason: 'extra' })
     for (const rule of rules) if (rule.on === slug) busts.push(...rule.bust.map((tag) => ({ tag, reason: 'rule' as const })))
   }
-  for (const slug of result.globals ?? []) {
+  for (const slug of globals) {
     busts.push({ tag: tags.global(slug), reason: 'global' }, { tag: tags.global(slug, { draft: true }), reason: 'global' })
   }
   if (busts.length) busts.push({ tag: tags.all(), reason: 'all' })

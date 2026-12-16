@@ -1,6 +1,6 @@
 ---
 title: "Writing seeds"
-description: "Describe your seed data in typed seed.ts files — refs, files, collections, and globals all checked against your real Payload types as you write."
+description: "Describe your seed data in typed seed.ts files — refs, files, translations, collections, and globals all checked against your real Payload types as you write."
 ---
 
 You write seed data in plain `seed.ts` files, one per collection or global, with `defineSeed`. Every record is typed against your generated Payload types, so fields, relationships, and file references are checked as you write them. You and your AI tools get real feedback instead of guessing at shapes.
@@ -14,7 +14,7 @@ add to `seedPlugin({ definitions })`.
 
 export const defineSeedParams = [
   { name: 'slug', type: 'CollectionSlug | GlobalSlug', required: true, description: `The collection or global to seed into. Typed against your Payload types, so an unknown slug is a TypeScript error. The slug also picks the builder's return shape: an array of records for a collection, a single object for a global.` },
-  { name: 'build', type: '(tokens) => Record[] | GlobalData', required: true, description: `Returns the data to create: an array of records for a collection, or one data object for a global. Receives the { ref, file } tokens as its argument, so you point at other docs and attach files inline, with nothing to import.` },
+  { name: 'build', type: '(tokens) => Record[] | GlobalData', required: true, description: `Returns the data to create: an array of records for a collection, or one data object for a global. Receives the { ref, file, t } tokens as its argument, so you point at other docs, attach files and translate fields inline, with nothing to import.` },
   { name: 'opts.disabled', type: 'boolean | string', description: `Skip this definition at seed time without unregistering it, so the generated seed-ref types don't change (a string becomes the warning's reason). Rarely set by hand — a collection that declares custom.seedDisabled (e.g. payload-mux without credentials) is skipped automatically. See Disabled seeds.` },
 ]
 
@@ -52,6 +52,11 @@ export default defineSeed('services', () => [
 Each **collection record** is the collection's own data plus two meta-keys the engine reads and
 strips before create. A **global** returns a single data object with no `_key` (a global is a
 singleton).
+
+<Callout type="info">
+  `_key` is also how an `update` run recognizes a record from one run to the next. Rename a `_key` and
+  the engine sees a removed record and a new one: the old doc is deleted and a new one created.
+</Callout>
 
 | Meta-key | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -107,6 +112,9 @@ relationship fields widened to also accept `ref()` tokens. Change a collection's
 file shows a TS error until it matches; unknown fields are rejected too. The producing side (`_key`)
 stays a free string; only the consuming side (`ref`) is checked.
 
+On a collection with drafts, set `_status: 'published'` or `_status: 'draft'` on the record like any
+other field.
+
 ## Globals
 
 Pass a global slug and the builder returns a single data object instead of an array (a global is a
@@ -124,23 +132,112 @@ export default defineSeed('site-settings', ({ ref }) => ({
 
 ## Tokens
 
-Inside a `build` callback you get two tokens. The engine resolves them at create time, and `ref`
+Inside a `build` callback you get three tokens. The engine resolves them at write time, and `ref`
 doubles as the dependency edge that orders the run.
 
 export const tokens = [
   { name: 'ref', type: '(collection, key) => Ref', description: `Point at another seeded doc by its _key, e.g. ref('services', 'consulting'). Records a dependency edge so the target is created first. Both arguments are checked against the SeedRegistry once types are generated. Use it for any relationship / upload field.` },
   { name: 'file', type: '(name, options?) => FileToken', description: `Attach a source file to a doc, on its _file meta-key, e.g. file('hero.jpg'). Delivered as a native upload or a provider ingest depending on the collection (see Files). options is an optional bag for provider ingest (e.g. a font weight).` },
+  { name: 't', type: '(values) => Localized', description: `Give a localized field one value per locale, e.g. t({ en: 'Hello', es: 'Hola' }). It must be the whole value of a field marked localized: true (see Localized fields).` },
 ]
 
 <ConfigOptions items={tokens} />
 
-You never import either; they're handed to every `build` callback (`({ ref, file }) => …`), so they
+You never import them; they're handed to every `build` callback (`({ ref, file, t }) => …`), so they
 can't drift from the data they point at. `file` goes on the record's `_file` meta-key; everything
 else is an ordinary field.
 
 Run `payload generate:types` and every `ref()` is checked against your real `_key`s: rename or remove
 a seeded item and each stale reference becomes a TS error (unknown collections error too). See
 [How it works](/docs/plugins/payload-seed/advanced#how-it-works) for the mechanism.
+
+## Localized fields
+
+If your Payload config sets `localization`, wrap a localized field's value in `t()` and give it one
+value per locale. Everything else in the record stays as it is.
+
+```ts
+// src/collections/Posts/seed.ts
+import { defineSeed } from '@pro-laico/payload-seed'
+
+export default defineSeed('posts', ({ ref, t }) => [
+  {
+    _key: 'launch',
+    slug: 'we-launched',                                    // not localized: a plain value
+    title: t({ en: 'We launched', es: 'Hemos lanzado' }),   // localized: one value per locale
+    heroImage: ref('media', 'hero'),
+    sections: [
+      { anchor: 'why', heading: t({ en: 'Why now', es: 'Por qué ahora' }) },
+      { anchor: 'next', heading: t({ en: 'What comes next' }) }, // no `es`: falls back
+    ],
+  },
+])
+```
+
+The rules:
+
+- **`t()` is the whole value of a field marked `localized: true`.** That field can sit at any depth:
+  top level, inside a group, an array row, or a block.
+- **Locale codes are type-checked** against your config once `generate:types` has run. An unknown
+  code is also a validation error at seed time.
+- **A required field's `t()` must include the default locale.** The doc is created in the default
+  locale first, so `title: t({ es: 'Hola' })` on a required `title` has nothing to create it with.
+  An optional field can leave the default locale out.
+- **A locale you leave out is not written.** It reads through whatever `fallback` your Payload config
+  sets, exactly like a doc an editor only filled in for one language.
+- **A value can hold `ref()` tokens**, so a localized upload or relationship field can point at a
+  different doc per locale: `t({ en: ref('media', 'heroEn'), es: ref('media', 'heroEs') })`.
+- **A plain value on a localized field** is written to the default locale only.
+- **A required localized field** gets the default locale's value in every other locale the record
+  writes. Payload validates each locale on its own, so a required field can't stay empty there.
+
+When the field that is localized is itself an array, blocks field, or group, wrap the whole thing.
+Each locale then gets its own rows:
+
+```ts
+// `links` is { type: 'array', localized: true }
+links: t({
+  en: [{ label: 'Pricing', url: '/pricing' }],
+  es: [{ label: 'Precios', url: '/es/precios' }],
+}),
+```
+
+### What your editor catches
+
+Once `generate:types` has run, a mistake in a seed file is a type error on the line that has it,
+before you run anything:
+
+| Mistake | Example |
+| --- | --- |
+| A required field is missing from a record or a row | `{ _key: 'launch', slug: 'launch' }` without the required `title` |
+| A `t()` on a field that isn't `localized: true` | `slug: t({ en: 'launch', es: 'lanzamiento' })` |
+| A required field's `t()` has no value for the default locale | `title: t({ es: 'Hola' })`, or `en: null` |
+| A locale code your config doesn't have | `title: t({ en: 'Hello', de: 'Hallo' })` |
+| A value of the wrong type for the field | `title: t({ en: 1 })` |
+| A `t()` inside another `t()` | `title: t({ en: t({ en: 'Hello' }) })` |
+| A `ref()` to a `_key` no seed defines | `heroImage: ref('media', 'nope')` |
+
+The error on a field that isn't localized says so by name:
+`Property 'this field is not localized, so it takes a plain value and not a t()' is missing`.
+
+Run `generate:types` again after you change which fields are localized, change the default locale,
+or add and rename `_key`s. The types describe the config as it was when you last generated them.
+
+<Callout type="info">
+  The seed also validates every `t()` and `ref()` before it writes anything, so a stale types file
+  can't let one through. A `t()` on a field that isn't localized, one nested inside another, one
+  missing the default locale on a required field, or one used without `localization` in the config
+  stops the run with the record and field named.
+</Callout>
+
+Globals take `t()` the same way. Upload collections do too, which is how you seed a localized `alt`
+(what [`@pro-laico/payload-images`](/docs/plugins/payload-images) sets up on a localized site):
+
+```ts
+export default defineSeed('media', ({ file, t }) => [
+  { _key: 'hero', _file: file('hero.jpg'), alt: t({ en: 'Lighthouse at dusk', es: 'Faro al atardecer' }) },
+])
+```
 
 ## Files (`_file`)
 
@@ -221,9 +318,14 @@ editing the seed.
 
 A `_file` can also be an **absolute path** (`file('/tmp/logo.svg')`), used as-is for a file outside the tree.
 
+An `update` run fingerprints each source file. A file whose bytes haven't changed is not uploaded
+again. Replace its bytes (or change the `file()` name or options) and the doc is replaced by a new
+one made from the new file, with the docs that reference it re-pointed. See
+[Modes](/docs/plugins/payload-seed/running#modes).
+
 <Callout type="info">
-  Consider **gitignoring your assets folder** in a real project. Since seeding is a one-time bootstrap
-  that uploads these files into your real storage, the source originals don't need to live in the repo
-  afterward, and they can be large enough to bloat it. (The example sandboxes in this repo commit
-  theirs only so the demos run in CI.)
+  Source files can be large enough to bloat a repo. Keeping them out of git is fine: once a file is
+  uploaded, an `update` run on a machine that doesn't have it logs a `_file '…' not found` warning and
+  leaves the existing doc and its upload alone. Only creating that doc (a fresh database, or a
+  `reset`) needs the file. (The example sandboxes in this repo commit theirs so the demos run in CI.)
 </Callout>
