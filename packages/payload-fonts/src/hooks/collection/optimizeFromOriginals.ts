@@ -58,9 +58,13 @@ export const optimizeFromOriginalsHook = (opts: OptimizeFromOriginalsOptions): C
         req,
       })
       const byOriginal = new Map<string | number, Record<string, unknown>>()
+      // An optimized file whose original is gone (deleted while in use: SQL nulls the relation) can
+      // never match a desired face, so nothing below would ever remove it.
+      const orphaned: Record<string, unknown>[] = []
       for (const d of existing.docs) {
         const oid = refId(d.original)
         if (oid != null) byOriginal.set(oid, d)
+        else orphaned.push(d)
       }
       const desiredIds = new Set(desired.map((d) => d.originalId))
       const fontTitle = typeof data.title === 'string' && data.title ? data.title : String(fontId)
@@ -125,8 +129,8 @@ export const optimizeFromOriginalsHook = (opts: OptimizeFromOriginalsOptions): C
         }
       }
 
-      for (const [oid, d] of byOriginal) {
-        if (desiredIds.has(oid)) continue
+      const stale = [...orphaned, ...[...byOriginal].filter(([oid]) => !desiredIds.has(oid)).map(([, d]) => d)]
+      for (const d of stale) {
         const did = idOf(d)
         if (did == null) continue
         try {
