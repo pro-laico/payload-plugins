@@ -7,6 +7,78 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
+payload-seed stops wiping the database on every run. A seed is now an update by default: it
+creates what is new, updates what changed, and skips everything else, so the hundreds of images
+you already uploaded are not uploaded again. It also seeds localized fields.
+
+### Added
+
+- **payload-seed: `update` mode.** A run compares each record with what it seeded last time and
+  writes only the difference; an unchanged record costs no upload and no database write.
+  - Changed data is written in place, field by field: the doc keeps its id, and the fields the
+    seed didn't change keep what they hold (an admin edit, a value a hook worked out).
+  - A changed source file replaces its doc with a new one made from the new file, and re-points
+    every doc and global that references it. A file that was only touched (same bytes) is ignored.
+  - A record you remove has its doc deleted. A field, a group's child, or a locale you remove is
+    emptied. A renamed `_key` is a delete and a create.
+  - A seeded doc you deleted in the admin is recreated with its references re-pointed.
+  - A run that fails half-way is picked up by the next one, and a second run started while one
+    is in flight waits for it.
+  - Docs the seed never created are never touched.
+- **payload-seed: `reset` mode** is the previous behaviour, now opt-in: `options.mode: 'reset'`,
+  `payload seed --mode reset`, `POST /api/seed?mode=reset`, `seed({ mode: 'reset' })`, or the new
+  **"Reset and reseed"** button in the admin.
+- **payload-seed: the `t()` token for localized fields.** `title: t({ en: 'Hello', es: 'Hola' })`
+  gives a `localized: true` field one value per locale, at any depth (groups, array rows, blocks).
+  A locale you leave out falls back as your config says. A required localized field gets the
+  default locale's value in the other locales a record writes, since Payload validates each
+  locale on its own. Exported alongside `isLocalized`, `Localized` and `SeedLocale`.
+- **payload-seed: `t()` mistakes are type errors.** `generate:types` now records the default
+  locale and each seeded collection's and global's localized fields in the `SeedRegistry`, so the
+  editor flags a `t()` on a field that isn't localized, one nested in another, an unknown locale
+  code, a value of the wrong type, and a required field's `t()` without the default locale. Run
+  `generate:types` again to switch the checks on. A misplaced `t()`, an unknown locale and a
+  missing default locale are also validation errors before anything is written, for a types file
+  that is out of date.
+- **payload-seed: `SeedResult` reports what a run did** — `mode`, `updated`, `unchanged`,
+  `deleted`, and `changed: { collections, globals }` (what was actually written). The CLI log and
+  the admin toast print the counts.
+- **payload-seed: `SeedMode` and `SeedOptions` types, and `stateSlug` on the marker**
+  `readSeedMarker` returns.
+
+### Changed
+
+- **BREAKING — payload-seed: the default mode is `update`, not a wipe.** `payload seed`,
+  `POST /api/seed`, the **"Seed your database"** button and `seed()` no longer clear the seeded
+  collections. Pass `reset` where you relied on that — a test that wants a known starting state,
+  a build that reseeds from scratch.
+- **BREAKING — payload-seed registers a hidden `seed-state` collection** to track what it seeded.
+  Payload pushes the schema in development; on Postgres or SQLite with migrations, generate and
+  run one. `seed()` against a config without `seedPlugin()` can only run `mode: 'reset'`.
+- **payload-seed: the first `update` on a database an older version seeded is refused.** That
+  database has docs but no tracking, so `update` can't tell which are the seed's and stops with a
+  `400` naming the collections instead of creating duplicates. Run `reset` once.
+- **payload-seed: a `reset` empties the fields a seeded global no longer sets.** A global is never
+  cleared, so a field removed from its seed used to keep its old value.
+- **payload-revalidate, payload-images: the after-seed flush follows `result.changed`.** A seed
+  run that wrote nothing busts nothing; one that changed two collections busts those two.
+- **payload-dev-tools: the seed card has two actions.** "Seed changes" runs an update; "Reset and
+  reseed" keeps the click-again confirm and wipes first.
+- **examples: `prebuild` seeds with `--mode reset`,** so a build still starts from the same
+  content. `pnpm seed` runs the default update. seed-sandbox gains two locales and translated
+  seed data.
+
+### Fixed
+
+- **payload-seed: a record with two fields pointing at the same doc in a reference cycle seeds
+  again.** Breaking the cycle deferred one field but dropped the dependency for both, so the
+  other one could be written before its target existed (`unresolved ref`).
+- **payload-fonts: an optimized font whose original was deleted is cleaned up.** On SQL the
+  relation is nulled when the original goes, and the stale optimized file was then never removed
+  when its typeface was next saved.
+
 ## [0.8.8] - 2026-12-14
 
 ### Fixed
