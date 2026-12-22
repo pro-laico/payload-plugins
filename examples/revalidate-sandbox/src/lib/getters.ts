@@ -40,7 +40,7 @@ export async function getService(id: string | number): Promise<Service | null> {
 }
 
 /** The @pro-laico/payload-images integration: the images doc is an ordinary id-keyed
- *  entry — `<ResponsiveImage image={doc} />` renders FROM it, so an alt/focal
+ *  entry — `<ResponsiveImage {...doc} />` renders FROM it, so an alt/focal
  *  edit busts `images:{id}` and exactly this entry re-materializes (with fresh `v=`
  *  tokens in the srcset, so the binary variants re-derive too). The render context
  *  (`{ image, blur }`) declares what's being rendered, so the doc arrives with

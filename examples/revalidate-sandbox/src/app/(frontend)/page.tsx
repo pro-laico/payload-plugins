@@ -140,16 +140,7 @@ async function ImageCard({ id }: { id: string | number }) {
   if (!image) return null
   return (
     <div style={{ margin: '4px 0', maxWidth: 420 }}>
-      <ResponsiveImage
-        id={image.id}
-        alt={image.alt ?? ''}
-        src={image.src}
-        srcset={image.srcset}
-        placeholder={image.placeholder}
-        aspectRatio="16:9"
-        sizes="420px"
-        style={{ borderRadius: 8 }}
-      />
+      <ResponsiveImage {...image} sizes="420px" style={{ borderRadius: 8 }} />
       <small className="shell-muted">
         {image.alt} — entry tagged images:{image.id}
       </small>

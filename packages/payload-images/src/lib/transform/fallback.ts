@@ -3,9 +3,10 @@ import { cropRegion, fitWithinSource, hotspotWindow } from './geometry'
 import type { FallbackCandidate, FallbackSource, OutputFormat, ParsedParams, TransformConstraints } from '../../types'
 
 export const FALLBACK_MIN_WIDTH_RATIO = 0.5
-// Snapping loses the requested ratio's last ~10%, so candidates are gated by relative ratio drift:
-// past MAX_RATIO_DRIFT a candidate is a different crop family and never stands in; within it,
-// candidates closer than RATIO_SCORE_DRIFT count as the same family and rank on width/quality/format.
+// Candidates are gated by relative ratio drift: past MAX_RATIO_DRIFT a candidate is a different
+// crop family and never stands in; within it, candidates closer than RATIO_SCORE_DRIFT count as
+// the same family and rank on width/quality/format. The replay checks below then demand the same
+// ratio to the pixel, so only integer rounding of the height is forgiven.
 export const FALLBACK_MAX_RATIO_DRIFT = 0.08
 const RATIO_SCORE_DRIFT = 0.03
 

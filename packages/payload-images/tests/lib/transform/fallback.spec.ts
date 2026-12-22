@@ -29,11 +29,16 @@ const pick = (
 ) => pickFallbackVariant(p, format, src, candidates, constraints)
 
 describe('pickFallbackVariant — geometry matching (exact replay, no epsilon)', () => {
-  it('matches across snap distortion in BOTH directions', () => {
-    // Request 650×350 (16:9 snapped at w=650) ← candidate 1600×900 (true 16:9): reverse replay.
-    expect(pick(req({ w: 650, h: 350 }), [cand({ width: 1600, height: 900 })])).toBeTruthy()
-    // Request 1600×900 ← candidate 850×500 (16:9 snapped at w=850): forward replay (478 → 500).
-    expect(pick(req({ w: 1600, h: 900 }), [cand({ width: 850, height: 500 })])).toBeTruthy()
+  it('matches across height rounding in BOTH directions', () => {
+    // Request 650×366 (16:9 rounded at w=650) ← candidate 1600×900 (true 16:9): reverse replay.
+    expect(pick(req({ w: 650, h: 366 }), [cand({ width: 1600, height: 900 })])).toBeTruthy()
+    // Request 1600×900 ← candidate 850×478 (16:9 rounded at w=850): forward replay.
+    expect(pick(req({ w: 1600, h: 900 }), [cand({ width: 850, height: 478 })])).toBeTruthy()
+  })
+
+  it('does not let a variant from the old independent height snap stand in — it is a different shape', () => {
+    // 850×500 is what 16:9 at w=850 used to snap to (1.7, not 1.778).
+    expect(pick(req({ w: 1600, h: 900 }), [cand({ width: 850, height: 500 })])).toBeNull()
   })
 
   it('matches off-grid ACTUAL dims via the derived-height rule (width-only + no-upscale clamp)', () => {
@@ -103,25 +108,24 @@ describe('pickFallbackVariant — anchors and null cases', () => {
 })
 
 describe('pickFallbackVariant — crop-family separation (ratio drift gate + ratio-first ranking)', () => {
-  // A ?w=400&ar=3:2 request parses to 400×250 (snap), whose band also admits 16:9 and 7:4
-  // candidates via geometry replay. The drift gate must reject the wrong families and the
-  // correct 3:2 stand-in must win.
+  // A ?w=400&ar=3:2 request parses to 400×267. The drift gate must reject the 16:9 and 7:4
+  // families and the correct 3:2 stand-in must win.
   const src = { width: 3000, height: 2000 }
   const c169 = cand({ id: '16:9', width: 800, height: 450 })
   const c74 = cand({ id: '7:4', width: 700, height: 400 })
   const c32 = cand({ id: '3:2', width: 800, height: 533 })
 
-  it('rejects cross-family candidates that land in the snap band (400×250 vs 16:9 / 7:4)', () => {
-    expect(pick(req({ w: 400, h: 250 }), [c169], 'webp', src)).toBeNull()
-    expect(pick(req({ w: 400, h: 250 }), [c74], 'webp', src)).toBeNull()
+  it('rejects cross-family candidates (400×267 vs 16:9 / 7:4)', () => {
+    expect(pick(req({ w: 400, h: 267 }), [c169], 'webp', src)).toBeNull()
+    expect(pick(req({ w: 400, h: 267 }), [c74], 'webp', src)).toBeNull()
   })
 
   it('picks the correct-family stand-in over band-stragglers', () => {
-    expect(pick(req({ w: 400, h: 250 }), [c169, c74, c32], 'webp', src)?.id).toBe('3:2')
+    expect(pick(req({ w: 400, h: 267 }), [c169, c74, c32], 'webp', src)?.id).toBe('3:2')
   })
 
-  it('mirror case: a 16:9 request never gets the 400×250 (3:2-ish) crop', () => {
-    expect(pick(req({ w: 800, h: 450 }), [cand({ width: 400, height: 250 })], 'webp', src)).toBeNull()
+  it('mirror case: a 16:9 request never gets the 400×267 (3:2) crop', () => {
+    expect(pick(req({ w: 800, h: 450 }), [cand({ width: 400, height: 267 })], 'webp', src)).toBeNull()
   })
 })
 
@@ -168,7 +172,7 @@ describe('pickFallbackVariant — achievable-width floor (hotspot/crop clamp)', 
     // cropLeft/Right 25 → window 2000×1333: a 3900×2600 request can never render wider than 2000,
     // so a 1900-wide variant is ≥ half the achievable width even though it is < half of 3900.
     const src = { width: 4000, height: 3000, cropLeft: 25, cropRight: 25 }
-    expect(pick(req({ w: 3900, h: 2600 }), [cand({ width: 1900, height: 1250 })], 'webp', src)).toBeTruthy()
+    expect(pick(req({ w: 3900, h: 2600 }), [cand({ width: 1900, height: 1267 })], 'webp', src)).toBeTruthy()
   })
 })
 

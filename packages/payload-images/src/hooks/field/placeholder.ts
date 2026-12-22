@@ -18,9 +18,10 @@ export const placeholderAfterRead: FieldHook = async ({ data, req }) => {
   // Opted out (blur: false) → no placeholder.
   if (!wanted.declared) return null
 
-  // The implicit sm default never paints behind transparency — an alpha image (SVG, cut-out PNG)
-  // never covers its placeholder, so it would show through forever. Explicit requests are honored.
-  if (wanted.implicit && (doc.hasAlpha === true || (typeof doc.mimeType === 'string' && doc.mimeType.includes('svg')))) return null
+  // A paintable placeholder never goes behind transparency — an alpha image (SVG, cut-out PNG)
+  // never covers it, so it would show through forever, whichever tier asked. A raw hash is still
+  // answered: its consumer decodes and paints it itself, and decides when to take it away.
+  if (wanted.format !== 'hash' && (doc.hasAlpha === true || (typeof doc.mimeType === 'string' && doc.mimeType.includes('svg')))) return null
 
   const quality = wanted.quality ?? DEFAULT_BLURHASH_QUALITY
 

@@ -86,20 +86,44 @@ describe('parseTransformParams', () => {
     const r = parseTransformParams({}, C)
     expect(r.ok).toBe(false)
   })
-  it('snaps width (and the ar-derived height) to the dimension grid', () => {
+  it('snaps the width to the dimension grid and carries the ar-derived height along at the ratio', () => {
     const r = parseTransformParams({ w: '730', ar: '16:9' }, C)
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.params.w).toBe(750) // 730 → nearest multiple of 50
-      expect(r.params.h).toBe(400) // round(730 / (16/9)) = 411 → nearest 50
+      expect(r.params.h).toBe(422) // round(730 / (16/9)) = 411, scaled by 750/730
       expect(r.params.fit).toBe('cover')
     }
   })
 
-  it('snaps an explicit width + height to the grid so the variant space stays finite', () => {
-    const r = parseTransformParams({ w: '600', h: '730' }, C)
-    expect(r.ok && r.params.w).toBe(600) // already on-grid
-    expect(r.ok && r.params.h).toBe(750) // 730 → nearest 50
+  it('keeps an explicit width + height at its ratio — only the width snaps', () => {
+    const onGrid = parseTransformParams({ w: '600', h: '730' }, C)
+    expect(onGrid.ok && onGrid.params.w).toBe(600)
+    expect(onGrid.ok && onGrid.params.h).toBe(730) // width already on-grid → height untouched
+    const off = parseTransformParams({ w: '610', h: '305' }, C)
+    expect(off.ok && off.params.w).toBe(600)
+    expect(off.ok && off.params.h).toBe(300) // follows the width, still 2:1
+  })
+
+  it('does not bend a small crop into another shape (ladder rungs never capture the height)', () => {
+    const L = { ...C, widthLadder: [64, 128, 256, 640] }
+    const tiny = parseTransformParams({ w: '64', h: '79' }, L)
+    expect(tiny.ok && [tiny.params.w, tiny.params.h]).toEqual([64, 79]) // was 64×64
+    const card = parseTransformParams({ w: '640', h: '480' }, L)
+    expect(card.ok && [card.params.w, card.params.h]).toEqual([640, 480]) // was 640×500
+  })
+
+  it('lands a w+ar replay on the same dimensions as the w+h URL it stands for', () => {
+    for (const w of [64, 730, 1080, 1333]) {
+      const url = parseTransformParams({ w: String(w), h: String(Math.round(w / 0.8)) }, C)
+      const replay = parseTransformParams({ w: String(w), ar: '0.8' }, C)
+      expect(url.ok && replay.ok && [url.params.w, url.params.h]).toEqual(replay.ok && [replay.params.w, replay.params.h])
+    }
+  })
+
+  it('still snaps a lone height to the grid', () => {
+    const r = parseTransformParams({ h: '730' }, C)
+    expect(r.ok && r.params.h).toBe(750)
   })
 
   it('lets a width-ladder rung win over the grid when it is closer (array pixelStep passes unchanged)', () => {
@@ -129,6 +153,23 @@ describe('parseTransformParams', () => {
   it('clamps an explicit height to maxDimension', () => {
     const r = parseTransformParams({ h: '99999' }, C)
     expect(r.ok && r.params.h).toBe(C.maxDimension)
+  })
+  it('scales an over-limit width + height together, keeping the shape', () => {
+    const M = { ...C, maxDimension: 2560, dimensionStep: 1 }
+    const top = parseTransformParams({ w: '2560', h: '3200' }, M)
+    expect(top.ok && [top.params.w, top.params.h]).toEqual([2048, 2560]) // was 2560×2560
+    const both = parseTransformParams({ w: '4096', h: '5120' }, M)
+    expect(both.ok && [both.params.w, both.params.h]).toEqual([2048, 2560])
+    const wide = parseTransformParams({ w: '5120', h: '2880' }, M)
+    expect(wide.ok && [wide.params.w, wide.params.h]).toEqual([2560, 1440])
+    const within = parseTransformParams({ w: '1200', h: '1500' }, M)
+    expect(within.ok && [within.params.w, within.params.h]).toEqual([1200, 1500])
+  })
+  it('lands an over-limit w+h URL on the same dimensions as its w+ar replay', () => {
+    const L = { ...C, maxDimension: 2560, widthLadder: [640, 1280, 1920, 2560] }
+    const url = parseTransformParams({ w: '2560', h: '3200' }, L)
+    const replay = parseTransformParams({ w: '2560', ar: '0.8' }, L)
+    expect(url.ok && replay.ok && [url.params.w, url.params.h]).toEqual(replay.ok && [replay.params.w, replay.params.h])
   })
   it('preserves the aspect ratio when an ar-derived height exceeds maxDimension (scales both, not just one)', () => {
     // w=4000, ar=0.5 (tall) → h would be 8000 > 4096; both must scale to keep ratio 0.5, not squash to 4000×4096.

@@ -30,6 +30,8 @@ export interface PayloadImagesMarker {
   /** The resolved `options.pixelStep`. */
   pixelStep: number | number[]
   maxInputPixels: number
+  /** The resolved `options.transform.maxDimension`: the widest or tallest render the endpoint serves. */
+  maxDimension: number
   /** Present only while prewarming is on. */
   prewarm?: PayloadImagesPrewarmMarker
 }

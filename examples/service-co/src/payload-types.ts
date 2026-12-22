@@ -258,6 +258,10 @@ export interface Image {
    */
   aspectRatio?: number | null;
   /**
+   * CSS object-position that keeps the focal point in view when the browser crops the served image (a fill box). Null when centred.
+   */
+  objectPosition?: string | null;
+  /**
    * Cache-busting version token for transform URLs (changes on file replace / focal / hotspot edits).
    */
   variantVersion?: string | null;
@@ -1027,6 +1031,7 @@ export interface ImagesSelect<T extends boolean = true> {
   alt?: T;
   variants?: T;
   aspectRatio?: T;
+  objectPosition?: T;
   variantVersion?: T;
   src?: T;
   srcset?: T;

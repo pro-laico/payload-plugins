@@ -3,15 +3,21 @@ import { describe, expect, it } from 'vitest'
 
 import { createImagesCollection } from '../../../src/collections/images'
 
-const VIRTUAL_URL_FIELDS = ['src', 'srcset', 'aspectRatio', 'placeholderURL', 'thumbnailURL', 'variantVersion'] as const
+const VIRTUAL_URL_FIELDS = ['src', 'srcset', 'aspectRatio', 'objectPosition', 'placeholderURL', 'thumbnailURL', 'variantVersion'] as const
 
 const fieldByName = (name: string): TextField | NumberField =>
   createImagesCollection().fields.find((f) => 'name' in f && f.name === name) as TextField | NumberField
 
-const read = (name: string, doc: Record<string, unknown>, opts: { serverURL?: string; intent?: Record<string, unknown> } = {}): unknown => {
+const read = (
+  name: string,
+  doc: Record<string, unknown>,
+  opts: { serverURL?: string; intent?: Record<string, unknown>; marker?: Record<string, unknown> } = {},
+): unknown => {
   const hook = fieldByName(name).hooks?.afterRead?.[0] as FieldHook
   const req = {
-    ...(opts.serverURL ? { payload: { config: { serverURL: opts.serverURL } } } : {}),
+    ...(opts.serverURL || opts.marker
+      ? { payload: { config: { serverURL: opts.serverURL, ...(opts.marker ? { custom: { payloadImages: opts.marker } } : {}) } } }
+      : {}),
     ...(opts.intent ? { context: { image: opts.intent } } : {}),
   }
   return hook({ data: doc, req } as never)
@@ -71,5 +77,51 @@ describe('virtual URL fields', () => {
   it('returns null without an id or a filename (an unsaved / fileless doc)', () => {
     expect(read('src', { width: 800 })).toBeNull()
     expect(read('src', { id: 'x' })).toBeNull()
+  })
+
+  describe('objectPosition — the focal point inside the served frame', () => {
+    const focal = { ...doc, focalX: 20, focalY: 65 }
+
+    it('is null for a centred focal point (the CSS default) and for a doc without dimensions', () => {
+      expect(read('objectPosition', doc)).toBeNull()
+      expect(read('objectPosition', { id: 'abc', focalX: 20, focalY: 65 })).toBeNull()
+    })
+
+    it('is the source focal point when the read declared no ratio — the frame is the whole image', () => {
+      expect(read('objectPosition', focal)).toBe('20% 65%')
+    })
+
+    it('is re-based onto the crop for a declared ratio, so the focal is not applied twice', () => {
+      // 4:3 → 1:1 keeps the full height and a 600px-wide window. Focal x=160px pins the window to
+      // the left edge, so it sits 160/600 across the crop; y is untouched.
+      expect(read('objectPosition', focal, { intent: { aspectRatio: '1:1' } })).toBe('26.7% 65%')
+      // A focal the window can centre on lands at 50% along the cropped axis.
+      expect(read('objectPosition', { ...doc, focalY: 30 }, { intent: { aspectRatio: '1:1' } })).toBe('50% 30%')
+    })
+
+    it('uses the whole frame for a fit that does not crop', () => {
+      expect(read('objectPosition', focal, { intent: { aspectRatio: '1:1', fit: 'contain' } })).toBe('20% 65%')
+    })
+  })
+
+  describe('srcset stops at what the endpoint can serve', () => {
+    const big = { ...doc, width: 4096, height: 3072 }
+    const marker = { pixelStep: [640, 1280, 1920, 2560], maxDimension: 2560 }
+    const widths = (srcset: unknown): number[] => [...String(srcset).matchAll(/ (\d+)w/g)].map((m) => Number(m[1]))
+
+    it('caps the top rung at maxDimension, not the source width', () => {
+      expect(widths(read('srcset', big, { marker }))).toEqual([640, 1280, 1920, 2560])
+    })
+
+    it('caps a portrait crop where its height reaches maxDimension', () => {
+      // 4:5 at w=2560 would be 3200 tall; the widest servable rung is 2048×2560.
+      const srcset = read('srcset', big, { marker, intent: { aspectRatio: '4:5' } })
+      expect(widths(srcset)).toEqual([640, 1280, 1920, 2048])
+      expect(String(srcset)).toContain('w=2048&h=2560')
+    })
+
+    it('still stops at a source narrower than the limit', () => {
+      expect(widths(read('srcset', { ...doc, width: 1500, height: 1000 }, { marker }))).toEqual([640, 1280, 1500])
+    })
   })
 })

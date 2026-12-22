@@ -17,7 +17,7 @@ import type {
 interface ChainState {
   source: ImageSource
   image?: ImageRenderIntent
-  blur?: BlurRenderIntent
+  blur?: BlurRenderIntent | false
 }
 
 const sourceId = (source: ImageSource): string | number | null => {
@@ -39,7 +39,7 @@ export const buildImageFor = (payload: Payload | Promise<Payload>, read: ImageDo
     quality: (quality) => chain({ ...state, image: { ...state.image, quality } }),
     fit: (fit) => chain({ ...state, image: { ...state.image, fit } }),
     format: (format) => chain({ ...state, image: { ...state.image, format } }),
-    blur: (quality) => chain({ ...state, blur: { ...state.blur, quality } }),
+    blur: (quality) => chain({ ...state, blur: quality === false ? false : { ...(state.blur || undefined), quality } }),
     fetch: async () => {
       const id = sourceId(state.source)
       if (id == null) return null
@@ -56,7 +56,7 @@ export const buildImageFor = (payload: Payload | Promise<Payload>, read: ImageDo
       }
       const context: Record<string, unknown> = {
         ...(state.image ? { image: state.image } : {}),
-        ...(state.blur ? { blur: state.blur } : {}),
+        ...(state.blur !== undefined ? { blur: state.blur } : {}),
       } satisfies ImageRenderContext
       const doc = await read(p, collection, id, context)
       // The RESPONSIVE_IMAGE_SELECT projection produces this row's shape; a light record check confirms a real doc.
@@ -65,7 +65,7 @@ export const buildImageFor = (payload: Payload | Promise<Payload>, read: ImageDo
     },
   })
   return (source, render) =>
-    chain({ source, ...(render?.image ? { image: render.image } : {}), ...(render?.blur ? { blur: render.blur } : {}) })
+    chain({ source, ...(render?.image ? { image: render.image } : {}), ...(render?.blur !== undefined ? { blur: render.blur } : {}) })
 }
 
 /** Seed an `imageFor` getter once with your app's Payload handle, then chain the render and

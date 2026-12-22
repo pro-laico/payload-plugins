@@ -6,7 +6,7 @@ import type { AspectRatio, BlurRenderIntent, ImageRenderIntent } from '../plugin
 /** Props for `<ResponsiveImage>`: the fetched doc's fields (spread them in) plus presentation. */
 export interface ResponsiveImageProps {
   id: string | number
-  /** Alt text from the doc. Empty/`null` omits the attribute. */
+  /** Alt text from the doc. Empty/`null` renders `alt=""`, which marks the image as decorative. */
   alt?: string | null
   /** The `<img sizes>` attribute — set it to how big the image actually renders (default `'100vw'`). */
   sizes?: string
@@ -30,6 +30,9 @@ export interface ResponsiveImageProps {
   /** Painted as the background while loading when it's URL-shaped (`data:`, `http(s):`, or `/`); a raw
    * blurhash string is carried but not painted. */
   placeholder?: string | null
+  /** Carried by the doc spread — keeps the focal point in view wherever the box crops the image
+   * (`fill`, or a ratio you overrode). Pass it to override. */
+  objectPosition?: string | null
   /** Extra `data-*` attributes for the `<img>`. */
   dataAttributes?: Record<`data-${string}`, string>
   /** From the doc. Missing → the component renders `null`. */
@@ -47,8 +50,8 @@ export interface ResponsiveImageProps {
  *   return doc ? <ResponsiveImage {...doc} {...rest} /> : null
  * }
  */
-export interface ImageProps extends Omit<ResponsiveImageProps, 'id' | 'alt' | 'src' | 'srcset' | 'placeholder'> {
+export interface ImageProps extends Omit<ResponsiveImageProps, 'id' | 'alt' | 'src' | 'srcset' | 'placeholder' | 'objectPosition'> {
   id: string | number
   image?: ImageRenderIntent
-  blur?: BlurRenderIntent
+  blur?: BlurRenderIntent | false
 }

@@ -41,6 +41,18 @@ export const hotspotWindowFractions = (sourceAr: number, targetAr: number, o: Ho
   return { x: win.x / sw, y: win.y, w: win.w / sw, h: win.h }
 }
 
+/** Where the focal point sits inside the frame a render serves, as CSS `object-position`
+ * percentages. A cover render serves the hotspot window at `targetAr`; every other fit serves the
+ * whole crop region. `sourceAr` is width ÷ height, so the maths runs without pixel dimensions. */
+export const focalInFrame = (sourceAr: number, targetAr: number, cover: boolean, o: HotspotOpts = {}): { x: number; y: number } => {
+  const sw = sourceAr > 0 ? sourceAr : 1
+  const frame = cover ? hotspotWindow(sw, 1, targetAr, o) : cropRegion(sw, 1, o)
+  const fx = clamp((clamp(pct(o.focalX, 50), 0, 100) / 100) * sw, frame.x, frame.x + frame.w)
+  const fy = clamp(clamp(pct(o.focalY, 50), 0, 100) / 100, frame.y, frame.y + frame.h)
+  const round = (v: number): number => Math.round(v * 1000) / 10
+  return { x: round((fx - frame.x) / frame.w), y: round((fy - frame.y) / frame.h) }
+}
+
 export const coverCropGeometry = (
   sw: number,
   sh: number,

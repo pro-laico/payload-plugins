@@ -41,15 +41,15 @@ Declare `aspectRatio` **once**, on the read. The doc comes back carrying the rat
 to, so the spread gives the component its CSS box for free — there's no second value to keep in
 sync. Set `sizes` to how big the image actually renders, not how big the file is.
 
-The doc comes back as `{ id, alt, aspectRatio, src, srcset, placeholder }` — a full responsive `srcset` and
-a focal-cropped placeholder data URI, built for exactly the render you declared. It spreads
-straight into the component.
+The doc comes back as `{ id, alt, aspectRatio, objectPosition, src, srcset, placeholder, variantVersion }`
+— a full responsive `srcset` and a focal-cropped placeholder data URI, built for exactly the render
+you declared. It spreads straight into the component.
 
 <Callout type="info">
-  The placeholder is **opt-in**. It's built only when the read asks for one (`.blur(tier)` /
-  `context.blur`); declared without a tier, it defaults to `sm`. Skip the call and `placeholder`
-  is `null` — no data-URI weight in the HTML for images that don't need it (thumbnails, icons,
-  tiny cards).
+  The placeholder is **on by default**: every read gets the `sm` tier, and `.blur(tier)` /
+  `context.blur` picks another. An image with transparency (a cut-out PNG, an SVG) gets `null`
+  whichever tier you ask for — it would never cover the placeholder behind it. `.blur(false)`
+  skips it for a read that would never paint one (logos, an image in a menu on every page).
 </Callout>
 
 ### With Cache Components
@@ -98,7 +98,7 @@ at `/api/img`.
 
 ```tsx
 <ResponsiveImage
-  {...img} // id, alt, aspectRatio, src, srcset, placeholder — from imageFor / your getter
+  {...img} // id, alt, aspectRatio, objectPosition, src, srcset, placeholder — from imageFor / your getter
   sizes="(max-width: 768px) 100vw, 50vw"
   className="rounded-xl" // Tailwind (or any className) → the <img>
 />
@@ -112,10 +112,10 @@ at `/api/img`.
 <!-- one element: your className + layout plumbing + the inline placeholder, all on the <img> -->
 <img
   class="rounded-xl"
-  src="/api/img/64a…?w=1280&h=720&fit=cover&q=80&fmt=auto&v=1a2b3c"
-  srcset="/api/img/64a…?w=50&h=28&fit=cover&q=80&fmt=auto&v=1a2b3c     50w,
+  src="/api/img/64a…?w=1280&h=720&fit=cover&q=80&v=1a2b3c"
+  srcset="/api/img/64a…?w=50&h=28&fit=cover&q=80&v=1a2b3c     50w,
           …                                                            (every pixelStep — 50px by default — up to the source)
-          /api/img/64a…?w=2400&h=1350&fit=cover&q=80&fmt=auto&v=1a2b3c 2400w"
+          /api/img/64a…?w=2400&h=1350&fit=cover&q=80&v=1a2b3c 2400w"
   sizes="(max-width: 768px) 100vw, 50vw"
   alt="…"
   loading="lazy"
@@ -148,15 +148,20 @@ absolutely fills its positioned parent instead of acting as an aspect-ratio box:
 </div>
 ```
 
+A `fill` box is whatever shape its parent is, so the browser crops the image to fit. The doc's
+`objectPosition` rides the spread and keeps the focal point in view — worked out for the frame the
+read was served, so a declared ratio (already cropped around the focal point) isn't shifted twice.
+
 ### Props
 
 export const imageProps = [
   { name: 'id', type: 'string | number', required: true, description: `The image doc id — carried by the doc spread; the component itself renders nothing from it.` },
-  { name: 'alt', type: 'string | null', description: `Alt text, from the doc spread. Empty/null omits the attribute.` },
+  { name: 'alt', type: 'string | null', description: `Alt text, from the doc spread. Empty/null renders alt="", which marks the image as decorative.` },
   { name: 'src', type: 'string | null', description: `The default-width transform URL, from the doc spread. Missing → the component renders null.` },
   { name: 'srcset', type: 'string | null', description: `The responsive srcset, from the doc spread. Missing → the component renders null.` },
   { name: 'placeholder', type: 'string | null', description: `The doc's placeholder — painted as the <img>'s background while it loads when it's a URL-shaped value (data:, http(s):, or root-relative). A raw blurhash string is carried but not painted. The quality/crop were decided by the READ that fetched the doc.` },
   { name: 'aspectRatio', type: `number | "\${n}:\${n}" | null`, description: `CSS aspect-ratio for the box, from the doc spread — the ratio the read declared, else the image's natural one — so you never restate it. Pass it only to override. Ignored with fill, where the positioned parent owns the box.` },
+  { name: 'objectPosition', type: 'string | null', description: `CSS object-position, from the doc spread — the focal point's place in the served image, so a box that crops it (fill) keeps the subject in view. Null when the focal point is centred. Pass it only to override.` },
   { name: 'sizes', type: 'string', default: "'100vw'", description: `The img sizes attribute; set it to how big the image actually renders.` },
   { name: 'fill', type: 'boolean', default: 'false', description: `Cover-fill a positioned parent that sets its own height (full-bleed hero, slide) instead of an aspect-ratio box.` },
   { name: 'fit', type: 'Fit', default: "'cover'", description: `CSS object-fit. Pass the same fit the read declared so the CSS matches the crop.` },

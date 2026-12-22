@@ -32,7 +32,7 @@ export default function HomePage() {
       <pre className="shell-code">{`export const imageFor = createCachedImageFor(getPayload({ config }))`}</pre>
       <p className="shell-lead" style={{ margin: '16px 0 12px' }}>
         Then anywhere on the server, chain the declared render and fetch the render-ready doc — it comes back as{' '}
-        <code>{'{ id, alt, src, srcset, placeholder }'}</code>:
+        <code>{'{ id, alt, aspectRatio, objectPosition, src, srcset, placeholder, variantVersion }'}</code>:
       </p>
       <pre className="shell-code">{`const img = await imageFor(imageId).aspectRatio('16:9').quality(80).blur('md').fetch()
 if (img) return <ResponsiveImage {...img} sizes="50vw" />`}</pre>
@@ -44,7 +44,7 @@ if (img) return <ResponsiveImage {...img} sizes="50vw" />`}</pre>
   id,
   collection: 'images',
   depth: 0,
-  select: RESPONSIVE_IMAGE_SELECT, // alt + src + srcset + placeholder
+  select: RESPONSIVE_IMAGE_SELECT, // everything <ResponsiveImage> paints
   context: { image, blur },        // the declared render, verbatim
 })`}</pre>
       <p className="shell-lead" style={{ margin: '16px 0 12px' }}>
@@ -52,7 +52,7 @@ if (img) return <ResponsiveImage {...img} sizes="50vw" />`}</pre>
         edits) and a focal-cropped placeholder — <code>&lt;ResponsiveImage&gt;</code> just paints a plain <code>&lt;img&gt;</code>:
       </p>
       <pre className="shell-code">{`<img
-  srcset="/api/img/<id>?w=320&h=180&fit=cover&q=80&fmt=auto&v=1a2b3c 320w, … "
+  srcset="/api/img/<id>?w=320&h=180&fit=cover&q=80&v=1a2b3c 320w, … "
   style="aspect-ratio: 16 / 9; background-image: url(data:image/png;base64,…)"
 />`}</pre>
 

@@ -93,14 +93,14 @@ describe('computePrewarmTargets', () => {
   it('warms observed profiles at their top observed widths, ranked by count', () => {
     const p = profile({ widths: { '640': { n: 9, last: now.toISOString() }, '1600': { n: 3, last: now.toISOString() } } })
     const keys = compute({ profiles: [p] }).targets.map((t) => t.key)
-    expect(keys).toContain(organicKey({ w: '640', ar: '1.778', fit: 'cover', q: '80' }, 'webp'))
-    expect(keys).toContain(organicKey({ w: '1600', ar: '1.778', fit: 'cover', q: '80' }, 'webp'))
+    expect(keys).toContain(organicKey({ w: '640', ar: '16:9', fit: 'cover', q: '80' }, 'webp'))
+    expect(keys).toContain(organicKey({ w: '1600', ar: '16:9', fit: 'cover', q: '80' }, 'webp'))
   })
 
   it("falls back to the strategy's ladder widths when a profile has no width observations", () => {
     const keys = compute({ profiles: [profile({})] }).targets.map((t) => t.key)
     for (const w of ladderWidths) {
-      expect(keys).toContain(organicKey({ w: String(w), ar: '1.778', fit: 'cover', q: '80' }, 'webp'))
+      expect(keys).toContain(organicKey({ w: String(w), ar: '16:9', fit: 'cover', q: '80' }, 'webp'))
     }
   })
 
@@ -108,15 +108,15 @@ describe('computePrewarmTargets', () => {
     const stale = profile({ quality: 60, lastSeenAt: new Date(now.getTime() - 40 * 86_400_000).toISOString() })
     const withSeed = strategy({ seeds: [{ aspectRatio: '4:3', quality: 60 }] })
     const keys = compute({ profiles: [stale], strategy: withSeed }).targets.map((t) => t.key)
-    expect(keys).not.toContain(organicKey({ w: '640', ar: '1.778', fit: 'cover', q: '60' }, 'webp'))
+    expect(keys).not.toContain(organicKey({ w: '640', ar: '16:9', fit: 'cover', q: '60' }, 'webp'))
     expect(keys).toContain(organicKey({ w: '640', ar: String(4 / 3), fit: 'cover', q: '60' }, 'webp'))
   })
 
   it('clamps observed widths to the source width (never upscales)', () => {
     const p = profile({ widths: { '3000': { n: 5, last: now.toISOString() } } })
     const keys = compute({ profiles: [p] }).targets.map((t) => t.key)
-    expect(keys).toContain(organicKey({ w: '2400', ar: '1.778', fit: 'cover', q: '80' }, 'webp'))
-    expect(keys).not.toContain(organicKey({ w: '3000', ar: '1.778', fit: 'cover', q: '80' }, 'webp'))
+    expect(keys).toContain(organicKey({ w: '2400', ar: '16:9', fit: 'cover', q: '80' }, 'webp'))
+    expect(keys).not.toContain(organicKey({ w: '3000', ar: '16:9', fit: 'cover', q: '80' }, 'webp'))
   })
 
   it('expands auto profiles across configured formats, but honors a concrete observed format', () => {
@@ -130,8 +130,8 @@ describe('computePrewarmTargets', () => {
     })
     const { targets } = compute({ profiles: [auto, jpeg], formats: ['webp', 'avif'] })
     // 640 is a ladder rung, so the endpoint's snap keeps it exact; h pins the 16:9 profile renders
-    // (360 snaps to the 50px grid's 350 — the default 1:1 seed warms the same width at h=640).
-    const q80 = targets.filter((t) => t.params.q === 80 && t.params.w === 640 && t.params.h === 350)
+    // (360, at the ratio — the default 1:1 seed warms the same width at h=640).
+    const q80 = targets.filter((t) => t.params.q === 80 && t.params.w === 640 && t.params.h === 360)
     const q50 = targets.filter((t) => t.params.q === 50 && t.params.w === 640)
     expect(q80.map((t) => t.format).sort()).toEqual(['avif', 'webp'])
     expect(q50.map((t) => t.format)).toEqual(['jpeg'])
@@ -156,8 +156,8 @@ describe('computePrewarmTargets', () => {
     })
     // Budget: 3 built-ins + 1 slot (no seeds) — the busy profile's width must win it.
     const keys = compute({ profiles: [quiet, busy], strategy: strategy({ seeds: [] }), maxVariantsPerImage: 4 }).targets.map((t) => t.key)
-    expect(keys).toContain(organicKey({ w: '640', ar: '1.778', fit: 'cover', q: '80' }, 'webp'))
-    expect(keys).not.toContain(organicKey({ w: '640', ar: '1.778', fit: 'cover', q: '50' }, 'webp'))
+    expect(keys).toContain(organicKey({ w: '640', ar: '16:9', fit: 'cover', q: '80' }, 'webp'))
+    expect(keys).not.toContain(organicKey({ w: '640', ar: '16:9', fit: 'cover', q: '50' }, 'webp'))
   })
 
   it('builtIns: false and learned: false leave only the default seed at the strategy widths', () => {

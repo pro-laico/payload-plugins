@@ -189,6 +189,7 @@ export const imagesPlugin =
       basePath,
       pixelStep: o.options.pixelStep,
       maxInputPixels: constraints.maxInputPixels,
+      maxDimension: constraints.maxDimension,
       ...(prewarm
         ? {
             prewarm: {

@@ -2,7 +2,8 @@ import { FITS, FORMATS, parseAspectRatio } from './transform/params'
 import type { ParsedBlurIntent, ParsedRenderIntent } from '../types'
 import { isPlaceholderFormat, isPlaceholderQuality } from './placeholders/qualities'
 
-/** The lean `select` for a render-declared read: `alt`, `src`, `aspectRatio`, `srcset`, `placeholder`.
+/** The lean `select` for a render-declared read: `alt`, `src`, `aspectRatio`, `objectPosition`,
+ * `srcset`, `placeholder`, `variantVersion`.
  * Use it when writing the `findByID` yourself instead of going through `imageFor`.
  *
  * @example
@@ -20,8 +21,12 @@ export const RESPONSIVE_IMAGE_SELECT = {
   // The ratio the read declared (else the image's natural one), so the doc carries the crop it was
   // built for and the component's CSS box can match it without the caller restating it.
   aspectRatio: true,
+  // Where the focal point sits in the served frame, for a box the browser crops (`fill`).
+  objectPosition: true,
   srcset: true,
   placeholder: true,
+  // So a preset URL can be built from this doc: getImageUrl(doc.id, { preset, version }).
+  variantVersion: true,
 } as const
 
 export const readImageIntent = (req: { context?: Record<string, unknown> } | undefined): ParsedRenderIntent => {

@@ -30,6 +30,18 @@ describe('createImageFor', () => {
     })
   })
 
+  it('opts out of the placeholder with blur(false), from the chain or the seed', async () => {
+    const { payload, findByID } = fakePayload()
+    const imageFor = createImageFor(payload)
+    await imageFor('1').blur(false).fetch()
+    expect(findByID).toHaveBeenLastCalledWith(expect.objectContaining({ context: { blur: false } }))
+    await imageFor('1', { blur: false }).fetch()
+    expect(findByID).toHaveBeenLastCalledWith(expect.objectContaining({ context: { blur: false } }))
+    // A later tier turns it back on.
+    await imageFor('1', { blur: false }).blur('md').fetch()
+    expect(findByID).toHaveBeenLastCalledWith(expect.objectContaining({ context: { blur: { quality: 'md' } } }))
+  })
+
   it('accepts the getPayload promise as-is — only the terminal awaits it', async () => {
     const { payload, findByID } = fakePayload()
     const imageFor = createImageFor(Promise.resolve(payload))

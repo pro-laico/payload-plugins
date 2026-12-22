@@ -300,14 +300,14 @@ describe('payload-images wiring', () => {
     expect(ogUrl).toContain('h=630')
     expect(ogUrl).toContain('v=') // cache-bust token (filename + focal)
 
-    // And it actually resolves to an image (height snaps to the anti-DoS 50px grid: 630 → 650;
-    // the og PRESET serves exact 1200×630 — this freeform URL deliberately takes the snap).
+    // And it actually resolves to an image at the shape asked for: 1200 is on the width grid, and
+    // the height follows it at the requested ratio.
     const handler = getHandler(payload, 'get', '/img/:id')
     const res = await handler(makeReq(payload, sourceId, ogUrl.split('?')[1], 'image/webp'))
     expect(res.status).toBe(200)
     const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata()
     expect(meta.width).toBe(1200)
-    expect(meta.height).toBe(650)
+    expect(meta.height).toBe(630)
   })
 
   it('purges a source’s variants and cascades on delete', async () => {

@@ -81,8 +81,11 @@ export const parseTransformParams = (q: QuerySource, c: TransformConstraints): P
   if (hRaw != null && hRaw <= 0) return { ok: false, error: 'invalid h' }
 
   const cap = (n: number): number => clampInt(n, 1, c.maxDimension)
-  let w = wRaw != null ? cap(Math.round(wRaw)) : undefined
-  let h = hRaw != null ? cap(Math.round(hRaw)) : undefined
+  // Both sides given: an over-limit request scales down as a whole, so it keeps its shape.
+  // Clamping each side on its own turned a 2560×3200 crop into a 2560×2560 square.
+  const scale = wRaw != null && hRaw != null ? Math.min(1, c.maxDimension / wRaw, c.maxDimension / hRaw) : 1
+  let w = wRaw != null ? cap(wRaw * scale) : undefined
+  let h = hRaw != null ? cap(hRaw * scale) : undefined
 
   if (ar) {
     if (w != null && h == null) {
@@ -106,15 +109,22 @@ export const parseTransformParams = (q: QuerySource, c: TransformConstraints): P
 
   if (c.dimensionStep > 1) {
     const ladder = c.widthLadder
-    const snap = (n: number | undefined): number | undefined => {
-      if (n == null) return n
+    const snap = (n: number): number => {
       const grid = clampInt(Math.round(n / c.dimensionStep) * c.dimensionStep, Math.min(c.dimensionStep, c.maxDimension), c.maxDimension)
       if (!ladder?.length) return grid
       const rung = ladder.reduce((best, v) => (Math.abs(v - n) < Math.abs(best - n) ? v : best))
       return Math.abs(rung - n) < Math.abs(grid - n) ? rung : grid
     }
-    w = snap(w)
-    h = snap(h)
+    if (w != null && h != null) {
+      // Only the width snaps; the height follows it at the requested ratio. Snapping the two sides
+      // independently bent the shape by up to half a step — a 64×79 crop came back 64×64. Derived
+      // from the integer w/h pair (not `ar`), so a `w`+`ar` replay and the `w`+`h` URL it stands
+      // for land on the same key.
+      const snapped = snap(w)
+      h = clampInt((snapped * h) / w, 1, c.maxDimension)
+      w = snapped
+    } else if (w != null) w = snap(w)
+    else if (h != null) h = snap(h)
   }
 
   const fitRaw = read(q, 'fit')

@@ -18,6 +18,7 @@ import { purgeStaleVariantsAfterChange } from '../../../hooks/collection/purgeSt
 import { generateImageMetadataBeforeChange } from '../../../hooks/collection/generateImageMetadata'
 import {
   aspectRatioField,
+  objectPositionField,
   placeholderUrlField,
   srcField,
   srcsetField,
@@ -105,6 +106,7 @@ export const imageEnhancements = (opts: CreateImagesOptions = {}): Partial<Colle
     fields: [
       ...adminUIFields,
       aspectRatioField,
+      objectPositionField,
       variantVersionField,
       srcField,
       srcsetField,

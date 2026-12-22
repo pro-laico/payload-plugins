@@ -45,3 +45,36 @@ describe('aspectRatio comes from the doc', () => {
     expect(s.position).toBe('absolute')
   })
 })
+
+describe('objectPosition comes from the doc', () => {
+  it('is projected by the read contract', () => {
+    expect(RESPONSIVE_IMAGE_SELECT).toHaveProperty('objectPosition', true)
+  })
+
+  it('steers the crop of a fill box toward the focal point', () => {
+    expect(style({ fill: true, objectPosition: '20% 65%' }).objectPosition).toBe('20% 65%')
+  })
+
+  it('is left off when the doc has none (a centred focal point)', () => {
+    expect(style({ fill: true, objectPosition: null })).not.toHaveProperty('objectPosition')
+  })
+
+  it('still lets an explicit style win', () => {
+    expect(style({ objectPosition: '20% 65%', style: { objectPosition: 'top' } }).objectPosition).toBe('top')
+  })
+})
+
+describe('alt is always on the <img>', () => {
+  const alt = (props: Partial<ResponsiveImageProps>): unknown =>
+    ((ResponsiveImage({ ...doc, ...props } as ResponsiveImageProps) as ReactElement).props as { alt?: string }).alt
+
+  it('passes the doc alt through', () => {
+    expect(alt({})).toBe('a lighthouse')
+  })
+
+  it('renders alt="" for a missing or empty alt, so a screen reader skips the image', () => {
+    expect(alt({ alt: null })).toBe('')
+    expect(alt({ alt: undefined })).toBe('')
+    expect(alt({ alt: '' })).toBe('')
+  })
+})

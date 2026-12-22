@@ -16,7 +16,7 @@ export interface ImageRenderIntent {
   format?: Format
 }
 
-/** The placeholder a read declares under `context.blur`. Without one, `placeholder` comes back `null`. */
+/** The placeholder a read declares under `context.blur`. Without one, `placeholder` is the `sm` tier. */
 export interface BlurRenderIntent {
   /** Placeholder tier: `xs`–`xl` are blurhash, `2xl`/`3xl` micro-webp (default `'sm'`). */
   quality?: PlaceholderQuality
@@ -27,7 +27,8 @@ export interface BlurRenderIntent {
 /** The render a read declares on `findByID`'s `context` — `{ image, blur }`. */
 export interface ImageRenderContext {
   image?: ImageRenderIntent
-  blur?: BlurRenderIntent
+  /** `false` opts the read out of a placeholder entirely (`placeholder` comes back `null`). */
+  blur?: BlurRenderIntent | false
 }
 
 /** The render-ready image doc a `RESPONSIVE_IMAGE_SELECT` read (or `imageFor(...).fetch()`) returns —
@@ -42,8 +43,14 @@ export interface ResponsiveImageDoc {
   src?: string | null
   /** Responsive `srcset` for the declared render. */
   srcset?: string | null
-  /** Focal-cropped placeholder, or `null` unless the read declared a blur. */
+  /** Focal-cropped placeholder: the `sm` tier unless the read picked one. `null` when the read
+   * opted out (`blur: false`) or the image has transparency. */
   placeholder?: string | null
+  /** CSS `object-position` that keeps the focal point in view when the browser crops the served
+   * image (`fill`). `null` when the focal point is centred. */
+  objectPosition?: string | null
+  /** Cache-busting token for this image's transform URLs — pass it as `version` to `getImageUrl`. */
+  variantVersion?: string | null
 }
 
 export interface ParsedRenderIntent {

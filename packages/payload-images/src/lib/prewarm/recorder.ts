@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import { asSlug, isRecord } from '../../_kit'
 import { isDuplicateKeyError } from '../errors'
 import type { ProfileParts, RenderProfileDoc, WidthHistogram } from '../../types'
-import { canonicalProfileKey, type RatioCandidate, ratioToken } from './profileKey'
+import { canonicalProfileKey, type RatioCandidate, ratioFromToken, ratioToken } from './profileKey'
 
 const isRenderProfileDoc = (v: unknown): v is RenderProfileDoc => isRecord(v) && (typeof v.id === 'string' || typeof v.id === 'number')
 
@@ -49,8 +49,8 @@ export const createObservationRecorder = (deps: {
       .find({ collection: slug, limit: 100, depth: 0, select: { ratio: true } })
       .then((res) => {
         dbRatios = res.docs.flatMap((doc) => {
-          const ratio = Number(isRecord(doc) ? doc.ratio : undefined)
-          return Number.isFinite(ratio) && ratio > 0 ? [{ token: ratioToken(ratio), ratio }] : []
+          const ratio = isRecord(doc) && typeof doc.ratio === 'string' ? ratioFromToken(doc.ratio) : undefined
+          return ratio ? [{ token: ratioToken(ratio), ratio }] : []
         })
         dbRatiosLoadedAt = Date.now()
       })
@@ -198,8 +198,8 @@ export const createObservationRecorder = (deps: {
       const seen = new Set(seedCandidates.map((c) => c.token))
       const learned: RatioCandidate[] = []
       for (const entry of buffer.values()) {
-        const ratio = Number(entry.parts.ratio)
-        if (Number.isFinite(ratio) && ratio > 0 && !seen.has(entry.parts.ratio)) {
+        const ratio = ratioFromToken(entry.parts.ratio)
+        if (ratio && !seen.has(entry.parts.ratio)) {
           seen.add(entry.parts.ratio)
           learned.push({ token: entry.parts.ratio, ratio })
         }

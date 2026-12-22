@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { buildSrcset } from '@pro-laico/payload-images/utils/urls'
+import { ResponsiveImage } from '@pro-laico/payload-images/components/image'
 import { EmptyState, SandboxShell } from '@pro-laico/sandbox-shell'
 import { getFirstImage } from '@/lib/getters'
+import { imageFor } from '@/lib/imageFor'
 
 import { shellProps } from '../shell'
-import { Image } from '../../../components/Image'
 
 export default function ResponsivePage() {
   return (
@@ -24,7 +24,9 @@ export default function ResponsivePage() {
 /** The first seeded image, rendered full-bleed with its emitted srcset. Cached, so this page
  * prerenders; uploading or deleting an image busts the tag. */
 async function ResponsiveDemo() {
-  const img = await getFirstImage()
+  const first = await getFirstImage()
+  // The render-ready doc itself, so the srcset printed below is the one the <img> carries.
+  const img = first ? await imageFor(first.id).fetch() : null
 
   if (!img) {
     return (
@@ -33,9 +35,6 @@ async function ResponsiveDemo() {
       </EmptyState>
     )
   }
-
-  const ar = img.width && img.height ? img.width / img.height : undefined
-  const srcset = buildSrcset(img, { aspectRatio: ar })?.srcset ?? ''
 
   return (
     <>
@@ -64,11 +63,11 @@ async function ResponsiveDemo() {
       </ol>
 
       <div style={{ width: '100vw', marginLeft: 'calc(50% - 50vw)', marginTop: 24 }}>
-        <Image id={img.id} sizes="100vw" loading="eager" fetchPriority="high" />
+        <ResponsiveImage {...img} sizes="100vw" loading="eager" fetchPriority="high" />
       </div>
 
       <h2>The srcset it emitted</h2>
-      <pre className="shell-code">{srcset.split(', ').join('\n')}</pre>
+      <pre className="shell-code">{(img.srcset ?? '').split(', ').join('\n')}</pre>
     </>
   )
 }

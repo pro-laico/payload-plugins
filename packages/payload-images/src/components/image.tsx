@@ -36,6 +36,7 @@ export const ResponsiveImage = (props: ResponsiveImageProps): ReactElement | nul
     className,
     style,
     placeholder,
+    objectPosition,
     dataAttributes,
     src,
     srcset,
@@ -58,7 +59,9 @@ export const ResponsiveImage = (props: ResponsiveImageProps): ReactElement | nul
       loading={loading}
       decoding={decoding}
       className={className}
-      alt={alt || undefined}
+      // Always present: a missing attribute makes a screen reader read out the URL, where an
+      // empty one marks the image as decorative.
+      alt={alt ?? ''}
       fetchPriority={fetchPriority}
       style={{
         display: 'block',
@@ -66,6 +69,8 @@ export const ResponsiveImage = (props: ResponsiveImageProps): ReactElement | nul
         height: fill ? '100%' : 'auto',
         ...(cssAr ? { aspectRatio: cssAr } : null),
         objectFit: CSS_OBJECT_FIT[fit],
+        // Inert while the box matches the served crop; steers the browser's crop when it doesn't.
+        ...(objectPosition ? { objectPosition } : null),
         ...(fill ? { position: 'absolute', inset: 0 } : null),
         ...(bg ? { backgroundImage: `url(${bg})`, backgroundSize: bgSize, backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : null),
         ...style,

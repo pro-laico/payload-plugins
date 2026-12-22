@@ -1,5 +1,5 @@
 import { after } from 'next/server'
-import type { Endpoint, PayloadRequest } from 'payload'
+import type { Endpoint, PayloadRequest, WhereField } from 'payload'
 
 import { routeId } from '../routeId'
 import { asSlug, isAllowed, isRecord, publicRequest } from '../../_kit'
@@ -39,6 +39,10 @@ export interface PrewarmObserveConfig {
 // Small on purpose: a drain rides a visitor-facing request, so it works through the queue a few
 // jobs at a time rather than all at once — steady progress without turning a page view into a batch run.
 const DRAIN_LIMIT = 5
+// Rows per stand-in lookup. A width holds one row per ratio × format × quality in use, so this
+// spans the few widths nearest the request.
+const FALLBACK_LOOKUP_LIMIT = 48
+
 const DRAIN_INTERVAL_MS = 60_000
 
 export const createTransformEndpoint = (cfg: TransformEndpointArgs, prewarmObserve?: PrewarmObserveConfig): Endpoint => {
@@ -112,36 +116,50 @@ export const createTransformEndpoint = (cfg: TransformEndpointArgs, prewarmObser
       if (!result && fallback && p.w != null) {
         try {
           const effectiveW = effectiveRequestWidth(p, src)
-          const rows = await payload.find({
-            collection: variantSlug,
-            where: {
-              and: [
-                { source: { equals: src.id } },
-                { fit: { equals: p.fit } },
-                { width: { greater_than_equal: Math.ceil(FALLBACK_MIN_WIDTH_RATIO * effectiveW) } },
-                ...(format !== 'avif' ? [{ format: { not_equals: 'avif' } }] : []),
-              ],
-            },
-            sort: '-width',
-            limit: 24,
-            depth: 0,
-            select: {
-              width: true,
-              height: true,
-              fit: true,
-              format: true,
-              quality: true,
-              windowed: true,
-              mimeType: true,
-              focalX: true,
-              focalY: true,
-              filename: true,
-              url: true,
-              prefix: true,
-            },
-          })
-          const candidates = rows.docs.flatMap((d) => (isFallbackCandidate(d) ? [d] : []))
-          const pick = pickFallbackVariant(p, format, src, candidates, constraints)
+          // The picker wants the narrowest variant at least as wide as the render, else the widest
+          // one below it — so the lookup walks outward from the render width in that order. Sorting
+          // by width alone took the widest variants of every ratio and format, and an image with
+          // many of them never offered a small one: a 256px request got a full-size stand-in.
+          const nearest = async (width: WhereField, sort: 'width' | '-width'): Promise<FallbackCandidate[]> => {
+            const rows = await payload.find({
+              collection: variantSlug,
+              where: {
+                and: [
+                  { source: { equals: src.id } },
+                  { fit: { equals: p.fit } },
+                  { width },
+                  ...(format !== 'avif' ? [{ format: { not_equals: 'avif' } }] : []),
+                ],
+              },
+              sort,
+              limit: FALLBACK_LOOKUP_LIMIT,
+              depth: 0,
+              select: {
+                width: true,
+                height: true,
+                fit: true,
+                format: true,
+                quality: true,
+                windowed: true,
+                mimeType: true,
+                focalX: true,
+                focalY: true,
+                filename: true,
+                url: true,
+                prefix: true,
+              },
+            })
+            return rows.docs.flatMap((d) => (isFallbackCandidate(d) ? [d] : []))
+          }
+          const pick =
+            pickFallbackVariant(p, format, src, await nearest({ greater_than_equal: effectiveW }, 'width'), constraints) ??
+            pickFallbackVariant(
+              p,
+              format,
+              src,
+              await nearest({ greater_than_equal: Math.ceil(FALLBACK_MIN_WIDTH_RATIO * effectiveW), less_than: effectiveW }, '-width'),
+              constraints,
+            )
           if (pick) {
             const bytes = await readBytes(pick, resolveStaticDir(payload, variantSlug), base, { payload, slug: variantSlug })
             if (bytes) {

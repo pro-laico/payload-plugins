@@ -5,9 +5,9 @@ import type { AspectRatio } from '../plugin/renderIntent'
 export interface BuildUrlOptions {
   /** Default `'cover'`. */
   fit?: Fit
-  /** Default `90`. */
+  /** Omit for the configured `transform.defaultQuality` (`90` unless changed). */
   quality?: number
-  /** Default `'auto'`. */
+  /** Omit for the configured `transform.defaultFormat` (`'auto'` unless changed). */
   format?: Format
   /** Crop to this ratio; the height is derived from each width. */
   aspectRatio?: AspectRatio

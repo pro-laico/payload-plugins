@@ -8,6 +8,20 @@ export interface RatioCandidate {
 
 export const ratioToken = (ratio: number): RatioToken => `${Math.round(ratio * 1000) / 1000}`
 
+/** The ratio a stored token stands for. Three decimals are too coarse to rebuild a height from:
+ * 16:9 at w=600 is 337.5, and 1.778 falls on the other side of it — a warmed 600×337 nobody
+ * requests. Render ratios are nearly always small fractions, so this recovers the simplest one
+ * that rounds to the token, and keeps the token's own value when there is none. */
+export const ratioFromToken = (token: string): number | undefined => {
+  const value = Number(token)
+  if (!Number.isFinite(value) || value <= 0) return undefined
+  for (let b = 1; b <= 64; b++) {
+    const a = Math.round(value * b)
+    if (a > 0 && ratioToken(a / b) === token) return a / b
+  }
+  return value
+}
+
 export const canonicalProfileKey = (parts: ProfileParts): string => `${parts.ratio}|${parts.fit}|${parts.quality}|${parts.format}`
 
 export interface ClassifyRatioArgs {

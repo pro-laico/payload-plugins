@@ -16,9 +16,9 @@ You don't need JavaScript to consume these URLs. Every read of an image doc — 
 // GET /api/images/<id>  (or a populated page.heroImage)
 {
   "id": "...", "alt": "...", "width": 2400, "height": 1600,
-  "src": "https://site.com/api/img/<id>?w=1280&fit=cover&q=90&fmt=auto&v=…",
-  "srcset": "https://site.com/api/img/<id>?w=400&h=267&fit=cover&q=90&fmt=auto&v=… 400w, …",
-  "placeholderURL": "https://site.com/api/img/<id>?w=32&h=21&fit=cover&q=40&fmt=auto&v=…",
+  "src": "https://site.com/api/img/<id>?w=1280&fit=cover&v=…",
+  "srcset": "https://site.com/api/img/<id>?w=400&h=267&fit=cover&v=… 400w, …",
+  "placeholderURL": "https://site.com/api/img/<id>?w=32&h=21&fit=cover&q=40&v=…",
   "thumbnailURL": "https://site.com/api/img/<id>?w=160&h=160&fit=cover…"
 }
 ```
@@ -32,7 +32,7 @@ By default a read gets natural-ratio URLs. Declare the render in the read's `con
 context: { image: { aspectRatio, quality, fit, format } }
 ```
 
-The `srcset` follows the project-wide `pixelStep` (default `50`): one URL every 50px up to the source width (capped at `maxDimension`, 4096), with the top rung being the source's own width. An array `pixelStep` switches to a breakpoint ladder instead (e.g. next/image's `[640, 750, 828, 1080, 1200, 1920, 2048, 3840]`) — rungs below the source width plus the source width itself as the top rung; freeform requests still snap to the 50px grid.
+The `srcset` follows the project-wide `pixelStep` (default `50`): one URL every 50px up to the source width, with the top rung being the source's own width. No rung passes `transform.maxDimension` on either side, so a portrait crop stops where its height reaches the limit. An array `pixelStep` switches to a breakpoint ladder instead (e.g. next/image's `[640, 750, 828, 1080, 1200, 1920, 2048, 3840]`) — rungs below the source width plus the source width itself as the top rung; freeform requests still snap to the 50px grid.
 
 export const virtualNodes = [
   { id: 'read', kind: 'start', label: 'Any read of an image doc', detail: 'REST, GraphQL, Local API — or a populated page.heroImage', x: 300, y: 0 },
@@ -71,8 +71,9 @@ export const virtualEdges = [
 When you do build a URL by hand, here's the shape:
 
 ```
-/api/img/64a1f2c…?w=1280&h=720&fit=cover&q=80&fmt=auto&v=1a2b3c
-         └ id     └ size ─────┘ └ crop ─┘ └ encode ──┘ └ cache ┘
+/api/img/64a1f2c…?w=1280&h=720&fit=cover&q=80&v=1a2b3c
+         └ id     └ size ─────┘ └ crop ─┘ └ ↑ ┘ └ cache ┘
+                                          encode
 ```
 
 - **`/api/img/:id`** — the transform endpoint, mounted under Payload's API route. The id is a doc
@@ -81,7 +82,10 @@ When you do build a URL by hand, here's the shape:
   into it.
 - **`fit=cover`** — how the source maps into the box. `cover` crops around the
   [focal point](/docs/plugins/payload-images/metadata#focal-point-hotspot--crop).
-- **`q=80&fmt=auto`** — encode settings. `auto` negotiates AVIF/WebP from the browser's `Accept`.
+- **`q=80`** — encode quality, with `fmt=` for the format. Both are optional: leave one off and
+  the endpoint uses `transform.defaultQuality` / `transform.defaultFormat` (`90` and `auto`). The
+  URLs the plugin builds only carry what the read declared, so they always agree with your config.
+  `auto` negotiates AVIF/WebP from the browser's `Accept`.
 - **`v=1a2b3c`** — a cache-bust token derived from the source's filename, filesize, and focal
   layers (focal point, plus hotspot/crop when set). The server
   ignores it; it exists so the URL changes when the image does
@@ -105,7 +109,7 @@ GET /api/img/<id>?w=1200&h=630&fit=cover&fmt=avif # an OG-sized AVIF
 | `fmt` | `auto` | Encode format: `auto` (negotiate from `Accept`) · `avif` · `webp` · `jpeg` · `png`. |
 | `v` | — | Cache-busting token (derived from filename + filesize + focal layers). Ignored by the server. |
 
-`w` and `h` snap to the `pixelStep` grid (default 50px) and clamp to `maxDimension` (default `4096`). An array `pixelStep`'s exact widths also pass the snap. `q` clamps to `qualityRange` (default `40–95`). Output never upscales past the source.
+`w` snaps to the `pixelStep` grid (default 50px) and clamps to `maxDimension` (default `4096`); a request over the limit on either side scales down as a whole. An array `pixelStep`'s exact widths also pass the snap. When a request carries both sides, `h` follows the snapped width at the requested ratio, so the shape you asked for is the shape you get; a lone `h` snaps like a width. `q` clamps to `qualityRange` (default `40–95`). Output never upscales past the source.
 
 Snapping and bucketing aren't cosmetic. They collapse the continuous parameter space into a finite set of possible variants. That's what makes the endpoint safe to expose ([the DoS bounds](/docs/plugins/payload-images/caching#caching--abuse-limits)) and the cache effective. See [Reference](/docs/plugins/payload-images/reference) for these options and their defaults.
 

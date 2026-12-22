@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_CONSTRAINTS } from '../../../src/lib/transform/params'
-import { canonicalProfileKey, classifyRatio, ratioToken } from '../../../src/lib/prewarm/profileKey'
+import { canonicalProfileKey, classifyRatio, ratioFromToken, ratioToken } from '../../../src/lib/prewarm/profileKey'
 
 const constraints = DEFAULT_CONSTRAINTS
 
@@ -14,15 +14,35 @@ describe('canonicalProfileKey / ratioToken', () => {
   })
 })
 
+describe('ratioFromToken', () => {
+  it('recovers the fraction a token was rounded from', () => {
+    expect(ratioFromToken('1.778')).toBe(16 / 9)
+    expect(ratioFromToken('1.5')).toBe(1.5)
+    expect(ratioFromToken('0.8')).toBe(0.8)
+    expect(ratioFromToken('1.905')).toBe(40 / 21) // 1200:630
+  })
+
+  it('rejects the non-numeric tokens', () => {
+    expect(ratioFromToken('natural')).toBeUndefined()
+    expect(ratioFromToken('none')).toBeUndefined()
+  })
+
+  it('rebuilds the height a 16:9 URL asks for, where the bare token is a pixel short', () => {
+    expect(Math.round(600 / ratioFromToken('1.778')!)).toBe(Math.round(600 / (16 / 9)))
+    expect(Math.round(600 / 1.778)).not.toBe(Math.round(600 / (16 / 9)))
+  })
+})
+
 describe('classifyRatio', () => {
   it('classifies a width-only request as none', () => {
     expect(classifyRatio({ w: 640, h: undefined, sourceW: 2400, sourceH: 1600, candidates: [], constraints })).toBe('none')
   })
 
   it('recognizes the natural ratio at multiple widths by exact replay', () => {
-    // 2400×1600 source (ratio 1.5). buildVariantUrl emits h = round(w / 1.5), then the endpoint snaps.
+    // 2400×1600 source (ratio 1.5). buildVariantUrl emits h = round(w / 1.5); an on-grid width
+    // passes the endpoint's snap unchanged, and the height with it.
     for (const w of [300, 650, 1600]) {
-      const h = Math.round(Math.round(w / 1.5) / 50) * 50 // what parseTransformParams serves
+      const h = Math.round(w / 1.5) // what parseTransformParams serves
       expect(classifyRatio({ w, h, sourceW: 2400, sourceH: 1600, candidates: [], constraints })).toBe('natural')
     }
   })

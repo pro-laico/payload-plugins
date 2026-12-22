@@ -1,4 +1,4 @@
-import { ratioToken } from './profileKey'
+import { ratioFromToken, ratioToken } from './profileKey'
 import { deriveStrategyWidths } from './deriveWidths'
 import { variantCacheKey } from '../transform/variantKey'
 import { ENCODABLE_FORMATS, FITS, bucketQuality, parseAspectRatio, parseTransformParams } from '../transform/params'
@@ -83,7 +83,7 @@ export const computePrewarmTargets = (args: ComputeTargetsArgs): ComputeTargetsR
       .filter((p) => p.lastSeenAt == null || new Date(p.lastSeenAt).getTime() >= cutoff)
       .sort((a, b) => (b.hitCount ?? 0) - (a.hitCount ?? 0))
     for (const p of live) {
-      const ar = p.ratio === 'natural' ? natural : p.ratio === 'none' ? undefined : (parseAspectRatio(p.ratio) ?? undefined)
+      const ar = p.ratio === 'natural' ? natural : p.ratio === 'none' ? undefined : ratioFromToken(p.ratio)
       const single = concreteFormat(p.format)
       units.push({
         ar,

@@ -2,6 +2,7 @@ import type { NumberField, TextField } from 'payload'
 
 import {
   aspectRatioAfterRead,
+  objectPositionAfterRead,
   placeholderUrlAfterRead,
   srcAfterRead,
   srcsetAfterRead,
@@ -11,6 +12,8 @@ import {
 
 const d = {
   aspectRatio: 'The render aspect ratio: the ratio the read declared (context.image.aspectRatio), else the natural one.',
+  objectPosition:
+    'CSS object-position that keeps the focal point in view when the browser crops the served image (a fill box). Null when centred.',
   variantVersion: 'Cache-busting version token for transform URLs (changes on file replace / focal / hotspot edits).',
   src: 'Optimized URL (≤1280px) for a plain <img> or OG tag, honoring the declared render.',
   srcset: 'Responsive srcset up to the source width, honoring the declared render (else the natural ratio).',
@@ -38,6 +41,14 @@ export const aspectRatioField: NumberField = {
   virtual: true,
   admin: { hidden: true, description: d.aspectRatio },
   hooks: { afterRead: [aspectRatioAfterRead] },
+}
+
+export const objectPositionField: TextField = {
+  name: 'objectPosition',
+  type: 'text',
+  virtual: true,
+  admin: { hidden: true, description: d.objectPosition },
+  hooks: { afterRead: [objectPositionAfterRead] },
 }
 
 export const variantVersionField: TextField = {

@@ -29,9 +29,9 @@ export interface ImageForChain {
   fit(fit: Fit): ImageForChain
   /** Output format (default `'auto'`). */
   format(format: Format): ImageForChain
-  /** Ask for a placeholder at this tier (`xs`–`xl` blurhash, `2xl`/`3xl` micro-webp). Without it,
-   * `placeholder` is `null`. */
-  blur(quality: PlaceholderQuality): ImageForChain
+  /** Pick the placeholder tier (`xs`–`xl` blurhash, `2xl`/`3xl` micro-webp). Without it,
+   * `placeholder` is the `sm` tier; `blur(false)` asks for none. */
+  blur(quality: PlaceholderQuality | false): ImageForChain
   /** Run the read. Resolves `null` for an empty source, a missing doc, or an unregistered collection.
    *
    * @example
