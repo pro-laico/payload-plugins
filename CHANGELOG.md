@@ -7,6 +7,61 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-22
+
+payload-images serves the shape you asked for. A crop keeps its ratio at every size, the `srcset`
+stops at what the endpoint can make, and built URLs follow your configured defaults. The
+render-ready doc also carries the focal point for a `fill` box.
+
+### Added
+
+- **payload-images: `objectPosition` on the render-ready doc.** A CSS `object-position` that puts
+  the focal point where it sits in the served image, worked out for the ratio the read declared.
+  `<ResponsiveImage>` applies it from the doc spread, so a `fill` box keeps the subject in view
+  with nothing to wire up. Run `generate:types` again to pick up the field.
+- **payload-images: `variantVersion` in `RESPONSIVE_IMAGE_SELECT`**, so a preset URL can be built
+  from an `imageFor` doc without a second read.
+- **payload-images: `.blur(false)`** on the `imageFor` chain, and `blur: false` in its seed
+  argument, opt a read out of the placeholder. Only a hand-written `context` could before.
+- **payload-images: `maxDimension` on the plugin marker** (`readImagesMarker(config).maxDimension`).
+
+### Changed
+
+- **payload-images: a requested height keeps its ratio.** The endpoint used to snap width and
+  height to the grid independently, which bent small crops into other shapes (`64×79` came back
+  `64×64`, `640×480` came back `640×500`). Only the width snaps now; the height follows it at the
+  requested ratio.
+  - Variants cached under the old heights are no longer requested, so images re-warm. The old
+    ones still count toward `variantLimit` until purged; purge an image's variants if it sits
+    near its cap.
+  - The number of shapes per image is now bounded by `variantLimit` rather than the height grid.
+- **payload-images: built URLs carry only what the read declared.** `q` and `fmt` are left off
+  unless the render sets them, and the endpoint applies `transform.defaultQuality` /
+  `defaultFormat`. They used to be written as `q=90&fmt=auto` whatever the config said, so an
+  app with its own default quality requested variants its prewarm never made. Default-render
+  URLs change once, so a CDN re-fetches them.
+- **payload-images: no paintable placeholder behind transparency, at any tier.** An image with
+  alpha (or an SVG) already skipped the default `sm` placeholder; an explicit tier now gets `null`
+  too. `blur.format: 'hash'` is still answered.
+- **payload-images: `<ResponsiveImage>` always renders `alt`.** A missing or empty alt becomes
+  `alt=""` instead of dropping the attribute, so a screen reader skips a decorative image rather
+  than reading out its URL.
+- **examples: the sandboxes spread the doc into `<ResponsiveImage>`,** and images-sandbox's
+  `/responsive` page prints the `srcset` the `<img>` actually carries.
+
+### Fixed
+
+- **payload-images: `srcset` offered rungs past `transform.maxDimension`.** The top rung was the
+  source width up to 4096 whatever the limit, so its `w` descriptor claimed more pixels than the
+  endpoint returned. Rungs now stop at the limit, on whichever side reaches it first.
+- **payload-images: an over-limit width + height came back a different shape.** Each side was
+  clamped on its own (`2560×3200` became `2560×2560`); both now scale together.
+- **payload-images: a small request could get a full-size stand-in.** The stand-in lookup took
+  the 24 widest variants of an image, so one with many variants never offered a small one. It
+  now looks outward from the requested width.
+- **payload-images: learned prewarm profiles rebuilt heights from a rounded ratio**, which could
+  land a pixel off the height a real request asks for.
+
 ## [0.9.0] - 2026-12-16
 
 payload-seed stops wiping the database on every run. A seed is now an update by default: it
