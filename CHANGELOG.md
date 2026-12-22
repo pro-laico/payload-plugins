@@ -7,6 +7,17 @@ packages share one lockstep version.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-22
+
+A fix for `objectPosition`, new in 0.9.1.
+
+### Fixed
+
+- **payload-images: `objectPosition` pushed a `contain` image off-centre.** `<ResponsiveImage>`
+  applied the focal point under every fit, so a letterboxed logo whose focal point isn't the
+  middle sat to one side of its box. It is now applied only under a fit the browser crops
+  (`cover`, `outside`), and the read returns `null` for `contain`, `inside` and `fill`.
+
 ## [0.9.1] - 2026-12-22
 
 payload-images serves the shape you asked for. A crop keeps its ratio at every size, the `srcset`
