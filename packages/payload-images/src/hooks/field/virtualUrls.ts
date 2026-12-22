@@ -48,13 +48,16 @@ export const aspectRatioAfterRead: FieldHook = ({ data, req }) => {
 
 // The focal point's place inside the frame this read serves, not inside the source: a declared
 // ratio is already cropped around the focal, so the source percentages would be applied twice.
-// `null` when it lands dead centre — that is the CSS default.
+// `null` when it lands dead centre — that is the CSS default — and for a fit that shows the image
+// whole or stretched (`contain`, `inside`, `fill`), where there is no crop to steer.
 export const objectPositionAfterRead: FieldHook = ({ data, req }) => {
   const doc: ImageDocLike = isImageDoc(data) ? data : {}
   const natural = naturalAspectRatio(doc)
   if (!natural) return null
   const intent = readImageIntent(req)
-  const { x, y } = focalInFrame(natural, intent.aspectRatio ?? natural, (intent.fit ?? 'cover') === 'cover', doc)
+  const fit = intent.fit ?? 'cover'
+  if (fit !== 'cover' && fit !== 'outside') return null
+  const { x, y } = focalInFrame(natural, intent.aspectRatio ?? natural, fit === 'cover', doc)
   return x === 50 && y === 50 ? null : `${x}% ${y}%`
 }
 

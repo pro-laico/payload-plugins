@@ -99,8 +99,12 @@ describe('virtual URL fields', () => {
       expect(read('objectPosition', { ...doc, focalY: 30 }, { intent: { aspectRatio: '1:1' } })).toBe('50% 30%')
     })
 
-    it('uses the whole frame for a fit that does not crop', () => {
-      expect(read('objectPosition', focal, { intent: { aspectRatio: '1:1', fit: 'contain' } })).toBe('20% 65%')
+    it("uses the whole frame for `outside`, which the server doesn't crop but the browser does", () => {
+      expect(read('objectPosition', focal, { intent: { aspectRatio: '1:1', fit: 'outside' } })).toBe('20% 65%')
+    })
+
+    it('is null for a fit that shows the image whole or stretched — there is no crop to steer', () => {
+      for (const fit of ['contain', 'inside', 'fill']) expect(read('objectPosition', focal, { intent: { fit } })).toBeNull()
     })
   })
 

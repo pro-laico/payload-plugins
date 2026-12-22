@@ -62,6 +62,12 @@ describe('objectPosition comes from the doc', () => {
   it('still lets an explicit style win', () => {
     expect(style({ objectPosition: '20% 65%', style: { objectPosition: 'top' } }).objectPosition).toBe('top')
   })
+
+  it('is not applied under a fit the browser does not crop — a letterboxed logo stays centred', () => {
+    for (const fit of ['contain', 'inside', 'fill'] as const)
+      expect(style({ fit, objectPosition: '20% 65%' })).not.toHaveProperty('objectPosition')
+    expect(style({ fit: 'outside', objectPosition: '20% 65%' }).objectPosition).toBe('20% 65%')
+  })
 })
 
 describe('alt is always on the <img>', () => {

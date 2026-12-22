@@ -70,7 +70,9 @@ export const ResponsiveImage = (props: ResponsiveImageProps): ReactElement | nul
         ...(cssAr ? { aspectRatio: cssAr } : null),
         objectFit: CSS_OBJECT_FIT[fit],
         // Inert while the box matches the served crop; steers the browser's crop when it doesn't.
-        ...(objectPosition ? { objectPosition } : null),
+        // Only for a fit the browser crops: under `contain` it would push a letterboxed image
+        // off-centre instead.
+        ...(objectPosition && CSS_OBJECT_FIT[fit] === 'cover' ? { objectPosition } : null),
         ...(fill ? { position: 'absolute', inset: 0 } : null),
         ...(bg ? { backgroundImage: `url(${bg})`, backgroundSize: bgSize, backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : null),
         ...style,

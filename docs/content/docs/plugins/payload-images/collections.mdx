@@ -36,7 +36,7 @@ is **public**; writes are logged-in-admin only.
     placeholderURL: { description: "Tiny 32px blurred image URL (URL form, for non-React consumers).", type: "virtual" },
     thumbnailURL: { description: "160px focal-cropped thumbnail URL.", type: "virtual" },
     aspectRatio: { description: "The render aspect ratio: the ratio the read declared (context.image.aspectRatio), else the natural one.", type: "virtual" },
-    objectPosition: { description: "CSS object-position for the declared render: where the focal point sits in the served frame, so a box the browser crops keeps it in view. Null when centred.", type: "virtual" },
+    objectPosition: { description: "CSS object-position for the declared render: where the focal point sits in the served frame, so a box the browser crops keeps it in view. Null when centred, and for a fit that shows the image whole (contain, inside, fill).", type: "virtual" },
     variantVersion: { description: "Cache-busting v= token for transform URLs (changes on file replace / focal / hotspot edits) — select it instead of the identity fields.", type: "virtual" },
     "blurHashXs … blurHashXl": { description: "The five stored BlurHash quality tiers (2×2 → 9×9 components), written by the upload hook. Hidden in the admin.", type: "text ×5" },
     "placeholder2xl / placeholder3xl": { description: "The stored micro-webp placeholder tiers (32px / 64px full-frame data URIs), written by the upload hook. Hidden in the admin.", type: "text ×2" },
